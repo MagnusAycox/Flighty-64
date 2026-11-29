@@ -384,7 +384,8 @@
 .const TD_META     = $c1c0        // 20 byte: blockraden som genereras
 .const MAP_RING    = $c200        // 64 rader x 40 tecken: banan (ringbuffert)
 
-.const SFX_TIMER   = $c150
-.const SFX_FREQ    = $c153
-.const SFX_DELTA   = $c156
-.const SFX_WAVE    = $c159
+.const SFX_TIMER   = $c150        // ljudeffekten på kanal 3 (musiken har 1-2)
+.const SFX_FREQ    = $c151
+.const SFX_DELTA   = $c152
+.const SFX_WAVE    = $c153
+.const SFX_PRIO    = $c154

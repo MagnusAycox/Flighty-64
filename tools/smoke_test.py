@@ -30,6 +30,25 @@ SYM = os.path.join(ROOT, 'build', 'flighty64.sym.json')
 FRAME_CYCLES = 312 * 63
 
 
+def check_frames(c, what, start):
+    """Ledig tid per bildruta från bildruta start (tiden i waitLoop, då har
+    huvudloopen och alla avbrott, även musiken, gjort sitt)."""
+    idle = c.frame_idle[start + 2:]
+    low = min(idle)
+    print("%s: minst %d lediga cykler i en bildruta (%.0f%%)" % (what, low, 100.0 * low / FRAME_CYCLES))
+    assert low > 0, "%s: en bildruta hann inte bli klar" % what
+
+
+def check_sid(c, what):
+    """Musiken äger kanal 1-2 och volym/filter, spelets effekter bara kanal 3."""
+    game = {r for r, music in c.sid_writes if not music}
+    music = {r for r, m in c.sid_writes if m}
+    assert game and game <= set(range(0x0e, 0x15)), \
+        "%s: spelet skriver till SID-register utanför kanal 3: %s" % (what, sorted(game))
+    assert {0x00, 0x04, 0x07, 0x0b, 0x18} <= music, "%s: musiken spelas inte" % what
+    assert not music & set(range(0x0e, 0x15)), "%s: musiken rör kanal 3" % what
+
+
 def addr(c, name):
     return c.syms['consts'].get(name, c.syms['labels'].get(name))
 
@@ -240,6 +259,7 @@ def test_level3(shots=None):
     assert peek(c, 'tdOn') == 1 and peek(c, 'level') == 3, "nivå 3 startade inte efter nivå 2"
     print("nivå 3: startade efter %d bildrutor (PREPARE TO JUMP)" % f)
     c.frame_busy.clear()
+    c.sid_writes.clear()
 
     # fallskärmshoppet: gubben sjunker, åtta sprites (4 kupol, 3 lager, skugga)
     ys = []
@@ -261,6 +281,7 @@ def test_level3(shots=None):
     test_mux(copy.deepcopy(c), shots)
 
     # spela: banan scrollar, vågorna byts, STAGE CLEAR, nivå 4
+    play_start = c.frame
     seen = set()
     wrow0, stuck, last_wrow = peek(c, 'tdWrow'), 0, None
     max_gren = gate_frames = kills = deaths = 0
@@ -311,6 +332,8 @@ def test_level3(shots=None):
     print("nivå 3: klar efter %d bildrutor, mest CPU-tid %d cykler (%.0f%%)" % (
         f, busy, 100.0 * busy / FRAME_CYCLES))
     assert busy < FRAME_CYCLES, "en bildruta tog för lång tid"
+    check_frames(c, "nivå 3 med musik", play_start)
+    check_sid(c, "nivå 3")
 
 
 def test_mux(c, shots=None):
@@ -447,6 +470,8 @@ def main():
     assert c.io[0x1b] == 0 and c.io[0x17] == 0 and c.io[0x1c] == 0xff, "spritelägen inte återställda"
     assert peek(c, 'logoOn') == 0, "logons raster körs fortfarande"
     c.frame_busy.clear()
+    cave_start = c.frame
+    c.sid_writes.clear()
 
     seen = set()
     taken = set()
@@ -485,6 +510,8 @@ def main():
     busy = max(c.frame_busy[2:])
     print("mest CPU-tid i en bildruta: %d cykler (%.0f%%)" % (busy, 100.0 * busy / FRAME_CYCLES))
     assert busy < FRAME_CYCLES, "en bildruta tog för lång tid"
+    check_frames(c, "grottan med musik", cave_start)
+    check_sid(c, "grottan")
 
     # ge en topplisteplacering och låt spelaren dö
     s = addr(c, 'score')

@@ -32,11 +32,12 @@ irq:
     sta $d021
     lda hudD016
     sta $d016
-    inc frameFlag
     lda irqTopLine
     sta $d012
     lda #1
     sta irqStage
+    jsr MUSIC_PLAY          // musiken (kanal 1-2), ca 8-12 rasterlinjer
+    inc frameFlag
     jmp irqExit
 
     // ---- överkant (före första grottraden)

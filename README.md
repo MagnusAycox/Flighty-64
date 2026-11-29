@@ -250,7 +250,8 @@ src/
   cave.asm        Grottgeneratorn, ringbufferten och scrollsteget
   player.asm      Gubben (springa/hoppa), rymdskeppet, skott, död
   enemies.asm     Monster, skott, kollisioner, sprite-uppbyggnad
-  sound.asm       Ljudeffekter via SID
+  sound.asm       Ljudeffekter på SID:ens kanal 3
+  music_data.asm  (genererad) musiken, från music/*.sid
   menu.asm        Huvudmeny med topplista, "GAME OVER"
   logo.asm        Startskärmens logo med studsande svensk flagga
   topdown.asm     Nivå 3: banan ovanifrån, fallskärmshoppet, vertikal scroll
@@ -269,6 +270,9 @@ tools/
                   sedan nivå 3 (hopp, multiplexer, alla vågor, porten, nivå 4). --level3 kör bara nivå 3
   vice_test.py    Samma genomspelning i riktiga VICE via den binära monitorn
   get_openroms.sh Hämtar fria C64-ROM:ar (MEGA65 Open ROMs) för VICE-testet
+  sid2asm.py      Gör om en SID-fil till src/music_data.asm
+music/
+  flighty_ingame.sid  Musiken av Wolk//SoS (GoatTracker 2)
 build.sh          Bygger med KickAssembler
 ```
 
@@ -291,7 +295,9 @@ räknas ut automatiskt från bilderna.
 
 | Adress        | Innehåll                                                   |
 |---------------|------------------------------------------------------------|
-| `$0801-$7fff` | BASIC-rad, programkod och grafikdata (källa)               |
+| `$0801-$080c` | BASIC-rad (`SYS`)                                          |
+| `$1000-$1a46` | Musiken: GoatTracker-spelaren och låten (zero page `$fd-$fe`) |
+| `$1a47-$7fff` | Programkod och grafikdata (källa)                          |
 | `$8000-$83ff` | Skärm A (VIC-bank 2)                                       |
 | `$8400-$87ff` | Skärm B                                                    |
 | `$8800-$8fff` | Teckenset: 0-63 från ROM, 64-72 grottan, 88-119 och 192-239 nivå 3 |
@@ -330,6 +336,23 @@ avbrottsvektorer på `$fffa-$ffff`.
 * På startskärmen ligger det övre avbrottet på **linje 55** i stället och kör
   logons rasterloop (se nedan).
 * På nivå 3 ligger det på **linje 61**, se nedan.
+
+### Musik och ljud
+
+* Musiken är "Flighty In-Game" av Wolk//SoS, gjord i GoatTracker 2. Den
+  ligger i `music/flighty_ingame.sid` och görs om till `src/music_data.asm`
+  med `tools/sid2asm.py`. Spelaren och låten måste ligga på `$1000`, där
+  de exporterades, så programkoden börjar efter dem.
+* Musiken spelas från raster-avbrottet på linje 251, en gång per bildruta,
+  både i menyn och i spelet. Den tar i snitt 518 och som mest 761 cykler
+  (ca 8-12 rasterlinjer). Eftersom den ligger i avbrottet håller takten
+  även när huvudloopen gör något tungt, till exempel när en ny nivå byggs.
+* Låten använder kanal 1 och 2 och styr volym och filter. Alla
+  ljudeffekter spelas därför på kanal 3. En effekt avbryts bara av en med
+  samma eller högre prioritet (död > upplockning > träff > hopp > skott).
+* `smoke_test.py` kontrollerar att spelet bara skriver till kanal 3, att
+  musiken aldrig rör kanal 3 och att det finns ledig tid kvar i varje
+  bildruta.
 
 ### Nivå 3: vertikal scroll
 

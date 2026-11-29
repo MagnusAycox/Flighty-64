@@ -92,6 +92,12 @@ class C64:
         self._sprite_ba = []  # (start, slut) i absoluta cykler: sprite-DMA
         self.frame_busy = []  # cykler från waitFrame-retur till nästa waitLoop
         self._busy_start = None
+        self.frame_idle = []  # cykler i waitLoop per bildruta (ledig tid)
+        self._idle = 0
+        # vem skriver till SID:en: (register, True om koden ligger i musiken)
+        c = syms['consts']
+        self.music = (c.get('MUSIC_LOAD', 0), c.get('MUSIC_END', 0))
+        self.sid_writes = set()
 
     # --- minnesgränssnitt för py65
     def __len__(self):
@@ -161,6 +167,9 @@ class C64:
 
     def write_io(self, a, v):
         r = a & 0xfff
+        if 0x400 <= r < 0x800:
+            pc = getattr(self, '_pc', 0)
+            self.sid_writes.add((r & 0x1f, self.music[0] <= pc < self.music[1]))
         if r < 0x400:
             r &= 0x3f
             if r == 0x12:
@@ -208,13 +217,18 @@ class C64:
                     self.advance(end - max(self.cycles, start))
                     break
             before = mpu.processorCycles
+            self._pc = pc
             mpu.step()
+            if self.wait_pc <= pc < self.wait_pc + 4:
+                self._idle += mpu.processorCycles - before
             self.advance(mpu.processorCycles - before)
             if self.irq_latch & self.io[0x1a] & 1 and not (mpu.p & mpu.INTERRUPT):
                 before = mpu.processorCycles
                 mpu.irq()
                 self.advance(mpu.processorCycles - before)
         self.frame += 1
+        self.frame_idle.append(self._idle)
+        self._idle = 0
 
     # Registren för en rasterlinje läses av vid cykel 16, ungefär där
     # bilden börjar. Skrivningar i vänsterkanten gäller alltså samma linje.

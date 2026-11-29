@@ -11,6 +11,11 @@
 
 BasicUpstart2(start)
 
+// Musiken (GoatTracker-export) måste ligga på sin egen adress, $1000.
+// Koden börjar direkt efter den.
+#import "music_data.asm"
+* = MUSIC_END "Kod"
+
 // -------------------------------------------------------------------
 // Programstart
 // -------------------------------------------------------------------
@@ -51,6 +56,8 @@ start:
     jsr copyGfx
     jsr initSid
     jsr initVic
+    lda #MUSIC_SONG         // musiken (spelas från raster-avbrottet)
+    jsr MUSIC_INIT
 
     lda #$00                // båda joystickportarna som ingångar
     sta $dc02
