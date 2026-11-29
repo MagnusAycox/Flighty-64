@@ -350,6 +350,11 @@ startGame:
     sta gameState
     lda #3
     sta lives
+    lda #0                  // första extralivet
+    sta EXTRA_NEXT
+    sta EXTRA_NEXT+2
+    lda #EXTRA_FIRST
+    sta EXTRA_NEXT+1
     lda debugLevel          // (testerna kan starta på en senare nivå)
     bne !+
     lda #1

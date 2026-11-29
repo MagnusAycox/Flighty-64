@@ -12,8 +12,8 @@ Automatiskt röktest för Flighty 64 (utan KickAssembler/VICE).
 3. Kontrollerar att inget kraschar, att alla faser och alla monstertyper
    dyker upp och att en bildruta aldrig tar mer CPU-tid än vad som finns.
 
-Kör:  python3 tools/smoke_test.py [--shots katalog] [--level3]
-      (--level3: bara testet av nivå 3)
+Kör:  python3 tools/smoke_test.py [--shots katalog] [--level3] [--extra]
+      (--level3: bara testet av nivå 3, --extra: bara extraliven)
 """
 import copy
 import os
@@ -374,6 +374,39 @@ def test_mux(c, shots=None):
     print("nivå 3: multiplexern visar %d sprites, %d av dem via raster-avbrott" % (vs, mp))
 
 
+def test_extra_life():
+    """Extraliv vid 1000, 5000 och sedan var 5000:e poäng, högst 9 liv."""
+    c = emu.load(PRG, SYM)
+    for _ in range(20):
+        c.run_frame()
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for _ in range(3):
+        c.run_frame()
+    nxt = lambda: bytes(c.ram[addr(c, 'EXTRA_NEXT'):addr(c, 'EXTRA_NEXT') + 3]).hex()
+    assert nxt() == '001000', "första extralivet ska vara vid 1000, inte %s" % nxt()
+
+    def at(score, lives=None):
+        if lives is not None:
+            c.ram[addr(c, 'lives')] = lives
+        c.ram[addr(c, 'invuln')] = 50               # monstren får inte störa
+        a = addr(c, 'score')
+        c.ram[a:a + 3] = bytes.fromhex(score)
+        for _ in range(4):
+            c.run_frame()
+        return peek(c, 'lives'), nxt()
+
+    assert at('000980', 3) == (3, '001000'), "extraliv för tidigt"
+    assert at('001000') == (4, '005000'), "inget extraliv vid 1000"
+    assert at('004980') == (4, '005000'), "extraliv för tidigt (5000)"
+    assert at('005003') == (5, '010000'), "inget extraliv vid 5000"
+    assert at('010000') == (6, '015000'), "inget extraliv vid 10000"
+    assert at('015000', 9) == (9, '020000'), "fler än 9 liv"
+    assert peek(c, 'hudMsgTimer') > 0, "EXTRA LIFE! visas inte"
+    print("extraliv: vid 1000, 5000, 10000, 15000 ... (högst 9 liv)")
+
+
 def main():
     shots = None
     if '--shots' in sys.argv:
@@ -384,8 +417,12 @@ def main():
                         os.path.join(ROOT, 'src', 'main.asm'), '-o', PRG, '--sym', SYM])
     if r.returncode:
         sys.exit("Bygget misslyckades")
+    test_extra_life()
     if '--level3' in sys.argv:
         test_level3(shots)
+        print("OK")
+        return
+    if '--extra' in sys.argv:
         print("OK")
         return
 

@@ -139,6 +139,14 @@
 .const SFX_DEATH  = 3
 .const SFX_PICKUP = 4
 .const SFX_BLIP   = 5
+.const SFX_LIFE   = 6
+
+// Extraliv: första vid 1000 poäng, sedan 5000 och därefter var 5000:e.
+// BCD, i tusental/hundratal (mittersta poängbyten).
+.const EXTRA_FIRST  = $10         // 1000
+.const EXTRA_SECOND = $50         // 5000
+.const EXTRA_STEP   = $50         // +5000
+.const MAX_LIVES    = 9           // HUD:en visar en siffra
 
 // -------------------------------------------------------------------
 // Nivå 3: banan ovanifrån (topdown.asm)
@@ -389,3 +397,4 @@
 .const SFX_DELTA   = $c152
 .const SFX_WAVE    = $c153
 .const SFX_PRIO    = $c154
+.const EXTRA_NEXT  = $c155        // 3 byte BCD: poäng för nästa extraliv

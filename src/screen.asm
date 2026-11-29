@@ -301,6 +301,7 @@ drawHud:
     jsr printList
 !:  // fall igenom
 hudUpdate:
+    jsr checkExtraLife
     lda hudMsgTimer         // visas ett meddelande?
     beq !normal+
     dec hudMsgTimer
@@ -578,3 +579,65 @@ drawColumn:
     cpx #PLAY_ROWS
     bne !row-
     rts
+
+// -------------------------------------------------------------------
+// Extraliv när poängen når EXTRA_NEXT (se const.asm). Körs varje
+// bildruta från hudUpdate.
+// -------------------------------------------------------------------
+checkExtraLife:
+    lda gameState
+    cmp #ST_PLAY
+    bne !rts+
+    lda score               // poäng >= EXTRA_NEXT? (BCD, störst först)
+    cmp EXTRA_NEXT
+    bcc !rts+
+    bne !yes+
+    lda score+1
+    cmp EXTRA_NEXT+1
+    bcc !rts+
+    bne !yes+
+    lda score+2
+    cmp EXTRA_NEXT+2
+    bcs !yes+
+!rts:
+    rts
+!yes:
+    lda lives
+    cmp #MAX_LIVES
+    bcs !+
+    inc lives
+!:  lda #SFX_LIFE
+    jsr playSfx
+    lda #<msgLife
+    ldx #>msgLife
+    jsr showMsg
+    lda EXTRA_NEXT+1        // nästa: 1000 -> 5000, sedan +5000
+    cmp #EXTRA_FIRST
+    bne !step+
+    lda EXTRA_NEXT
+    bne !step+
+    lda #EXTRA_SECOND
+    sta EXTRA_NEXT+1
+    rts
+!step:
+    sed
+    clc
+    lda EXTRA_NEXT+1
+    adc #EXTRA_STEP
+    sta EXTRA_NEXT+1
+    lda EXTRA_NEXT
+    adc #0
+    sta EXTRA_NEXT
+    cld
+    bcc !+
+    lda #$99                // över 999999: inga fler
+    sta EXTRA_NEXT
+    sta EXTRA_NEXT+1
+    sta EXTRA_NEXT+2
+!:  rts
+
+msgLife:
+    .byte 0, 14, COL_YELLOW
+    .text "EXTRA LIFE!"
+    .byte 0
+    .byte $ff

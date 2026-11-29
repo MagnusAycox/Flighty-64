@@ -187,7 +187,12 @@ Så här såg planen ut (mockups med spelets grafik):
 | Nivå 3: soldat              | 100   |
 | Nivå 3: spränga porten      | 500 + 100 per granat kvar |
 
-Du har **3 liv**. När du dör blinkar du en stund och kan då inte skadas av
+Du har **3 liv**. Du får ett **extraliv** vid 1 000 poäng, vid 5 000 och
+sedan var 5 000:e poäng (10 000, 15 000 ...), högst 9 liv. Då hörs ett
+stigande ljud och "EXTRA LIFE!" visas. Gränserna är konstanter i `src/const.asm`
+(`EXTRA_FIRST`, `EXTRA_SECOND`, `EXTRA_STEP`).
+
+När du dör blinkar du en stund och kan då inte skadas av
 monster (i flygfasen inte heller av grottväggarna). När liven är slut kommer
 "GAME OVER". Räcker poängen till topplistan skriver du in tre tecken:
 **upp/ned** byter tecken och **fire** går till nästa.
@@ -349,7 +354,8 @@ avbrottsvektorer på `$fffa-$ffff`.
   även när huvudloopen gör något tungt, till exempel när en ny nivå byggs.
 * Låten använder kanal 1 och 2 och styr volym och filter. Alla
   ljudeffekter spelas därför på kanal 3. En effekt avbryts bara av en med
-  samma eller högre prioritet (död > upplockning > träff > hopp > skott).
+  samma eller högre prioritet (extraliv > död > upplockning > träff > hopp >
+  skott).
 * `smoke_test.py` kontrollerar att spelet bara skriver till kanal 3, att
   musiken aldrig rör kanal 3 och att det finns ledig tid kvar i varje
   bildruta.

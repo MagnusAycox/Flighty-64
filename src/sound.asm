@@ -34,6 +34,7 @@ sfxTab:
     .byte 5, 0, $81, $0b, $00, $10, $ff, 40     // SFX_DEATH
     .byte 4, 0, $11, $09, $00, $10, $03, 30     // SFX_PICKUP
     .byte 1, 0, $41, $04, $00, $20, $00, 3      // SFX_BLIP
+    .byte 6, 0, $41, $0a, $00, $14, $05, 28     // SFX_LIFE
 
 // playSfx: A = effektnummer. Bevarar X.
 playSfx:
