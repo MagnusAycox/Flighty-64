@@ -506,6 +506,7 @@ playerDock:
     adc #1
     jsr isTdLevel
     bne !land+
+    jsr bonusLife           // nivån klar: ett extraliv
     inc level
     jmp tdStart
 !land:
@@ -547,6 +548,7 @@ playerDock:
     bne !wait-
     // framme: kliv ur skeppet
 nextLevel:
+    jsr bonusLife           // nivån klar: ett extraliv
     lda level
     cmp #99
     bcs !+

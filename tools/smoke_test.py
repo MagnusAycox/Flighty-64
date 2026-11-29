@@ -257,6 +257,7 @@ def test_level3(shots=None):
         if peek(c, 'tdOn'):
             break
     assert peek(c, 'tdOn') == 1 and peek(c, 'level') == 3, "nivå 3 startade inte efter nivå 2"
+    assert peek(c, 'lives') == 4, "inget extraliv efter nivå 2"
     print("nivå 3: startade efter %d bildrutor (PREPARE TO JUMP)" % f)
     c.frame_busy.clear()
     c.sid_writes.clear()
@@ -319,6 +320,7 @@ def test_level3(shots=None):
             if shots and f == 700:
                 c.render(os.path.join(shots, 'niva3_spel.png'))
         if peek(c, 'level') == 4 and peek(c, 'tdOn') == 0:
+            assert peek(c, 'lives') == 4, "inget extraliv efter nivå 3"
             break
     assert peek(c, 'level') == 4 and peek(c, 'tdOn') == 0 and peek(c, 'phase') == 0, \
         "nivå 4 (springfas) startade inte efter nivå 3"
@@ -516,7 +518,11 @@ def main():
     for f in range(9000):
         c.joy = bot(c, f)
         c.ram[addr(c, 'lives')] = 3          # oändliga liv under testet
+        lvl = peek(c, 'level')
         c.run_frame()
+        if peek(c, 'level') > lvl:           # nivån klar: ett extraliv
+            assert peek(c, 'lives') == 4, "inget extraliv efter nivå %d" % lvl
+            print("extraliv efter nivå %d" % lvl)
         ph = peek(c, 'phase')
         st = (peek(c, 'level'), ph, peek(c, 'wave'))
         if st not in seen:

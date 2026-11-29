@@ -187,10 +187,15 @@ Så här såg planen ut (mockups med spelets grafik):
 | Nivå 3: soldat              | 100   |
 | Nivå 3: spränga porten      | 500 + 100 per granat kvar |
 
-Du har **3 liv**. Du får ett **extraliv** vid 1 000 poäng, vid 5 000 och
-sedan var 5 000:e poäng (10 000, 15 000 ...), högst 9 liv. Då hörs ett
-stigande ljud och "EXTRA LIFE!" visas. Gränserna är konstanter i `src/const.asm`
-(`EXTRA_FIRST`, `EXTRA_SECOND`, `EXTRA_STEP`).
+Du har **3 liv**. Du får **extraliv**:
+
+* vid 1 000 poäng, vid 5 000 och sedan var 5 000:e poäng (10 000, 15 000 ...).
+  Då hörs ett stigande ljud och "EXTRA LIFE!" visas. Gränserna är
+  konstanter i `src/const.asm` (`EXTRA_FIRST`, `EXTRA_SECOND`, `EXTRA_STEP`).
+* för varje klarad nivå (när skeppet landar, när du hoppar ut med
+  fallskärm och efter "STAGE CLEAR").
+
+Det blir ungefär 1,5-2 extraliv per nivå. Du kan ha högst 9 liv.
 
 När du dör blinkar du en stund och kan då inte skadas av
 monster (i flygfasen inte heller av grottväggarna). När liven är slut kommer

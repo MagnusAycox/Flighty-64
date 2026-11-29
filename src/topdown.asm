@@ -244,6 +244,7 @@ tdUpdate:
     jsr tdObjectsUpdate
     dec tdTimer
     bne !rts+
+    jsr bonusLife           // nivån klar: ett extraliv
     lda level               // vidare till nästa nivå
     cmp #99
     bcs !+

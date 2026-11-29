@@ -636,6 +636,15 @@ checkExtraLife:
     sta EXTRA_NEXT+2
 !:  rts
 
+// Ett extraliv för varje klarad nivå (utöver poänggränserna)
+bonusLife:
+    lda lives
+    cmp #MAX_LIVES
+    bcs !+
+    inc lives
+!:  lda #SFX_LIFE
+    jmp playSfx
+
 msgLife:
     .byte 0, 14, COL_YELLOW
     .text "EXTRA LIFE!"
