@@ -52,7 +52,7 @@ irqTop:
     lda logoOn
     beq !+
     jsr logoRaster
-!:  lda tdOn                // nivå 3: multiplexerns avbrott
+!:  lda muxOn               // multiplexerns avbrott (grottan och nivå 3)
     beq !+
     jsr muxStart
     jmp irqExit
@@ -125,7 +125,7 @@ applyFrame:
     sta $d01b
     lda pendingD011
     sta nextD011
-    lda tdOn
+    lda muxOn
     beq !+
     jmp tdMuxActivate
 !:  rts

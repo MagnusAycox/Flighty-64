@@ -39,7 +39,8 @@
 .const MA_P       = $ccd8
 .const MA_C       = $cce0
 .const MA_M       = $cce8
-.const HW_LASTY   = $ccf0         // y för sprite som senast lades i varje hårdvarusprite
+.const HW_FREE    = $ccf0         // per hårdvarusprite: y där den är ledig igen
+.const MUX_MIN_LINE = TD_TOP_LINE+2
 .const VS_SY      = $cd80         // y sorterad (följer VS_ORD)
 
 // vsPush: lägg till en virtuell sprite.
@@ -73,6 +74,7 @@ vsPush:
 // -------------------------------------------------------------------
 // tdMuxPrepare: sortera och bygg skuggregister + schema
 // -------------------------------------------------------------------
+muxPrepare:
 tdMuxPrepare:
     ldx #1                  // insättningssortering på y (stabil), direkt
 !outer:                     // på (VS_SY, VS_ORD) som vsPush fyllt i
@@ -107,75 +109,86 @@ tdMuxPrepare:
     bne !outer-
 !sorted:
 
-    // de 8 första: skuggregistren
+    // Fördela hårdvarusprites uppifrån och ned: varje virtuell sprite får
+    // den lägsta oanvända hårdvaruspriten, och när alla åtta används den
+    // lägsta som är ledig igen (HW_FREE <= y). Första gången
+    // en hårdvarusprite används skrivs den via skuggregistren i vblank,
+    // sedan av ett raster-avbrott på linjen efter att den förra spriten i
+    // den har ritats klart. En sprite som läggs in före en annan med samma
+    // y får alltså alltid lägre nummer, och ritas ovanpå (t.ex. skeppets
+    // hires-detaljer ovanpå kroppen).
     lda #0
     sta sprEnable
     sta sprMsb
     sta sprMC
     sta mpN
-    ldx #0
+    sta mxUsed              // (HW_FREE läses bara när alla 8 är satta)
+    tax
 !loop:
     cpx vsN
-    bcs !rest+
-    cpx #8
-    bcs !rest+
-    ldy VS_ORD,x
-    lda VS_XL,y
-    sta sprX,x
-    lda VS_Y,y
-    sta sprY,x
-    sta HW_LASTY,x
-    lda VS_P,y
-    sta sprPtr,x
-    lda VS_C,y
-    sta sprCol,x
-    lda bitTab,x
+    bcc !+
+    rts
+!:  lda VS_SY,x
+    sta mxKeyY
+    ldy mxUsed              // först: lägsta oanvända (de tas i ordning)
+    cpy #8
+    bcs !all+
+    inc mxUsed
+    jmp !first+
+!all:
+    ldy #0                  // alla används: lägsta som är ledig igen
+!find:
+    lda HW_FREE,y
+    cmp mxKeyY
+    bcc !reuse+
+    beq !reuse+
+    iny
+    cpy #8
+    bne !find-
+    jmp !next+              // ingen ledig: visas inte denna bildruta
+
+!first:
+    stx mxJ
+    lda VS_ORD,x
+    tax
+    lda VS_XL,x
+    sta sprX,y
+    lda VS_Y,x
+    sta sprY,y
+    lda VS_P,x
+    sta sprPtr,y
+    lda VS_C,x
+    sta sprCol,y
+    lda bitTab,y
     ora sprEnable
     sta sprEnable
-    lda VS_XH,y
+    lda VS_XH,x
     beq !+
-    lda bitTab,x
+    lda bitTab,y
     ora sprMsb
     sta sprMsb
-!:  lda VS_M,y
-    beq !+
-    lda bitTab,x
+!:  lda VS_M,x
+    beq !mark+
+    lda bitTab,y
     ora sprMC
     sta sprMC
-!:  inx
-    jmp !loop-
+    jmp !mark+
 
-    // resten: schema för raster-avbrotten
-!rest:
-    cpx vsN
-    bcs !done+
-    txa
-    and #7
-    sta mxHw
-    tay
-    lda HW_LASTY,y
-    cmp #212                // nästa skulle hamna under spelplanen
-    bcs !skip+
-    clc
-    adc #24
-    sta mxKeyY              // minsta y för nästa sprite i denna hårdvarusprite
-    lda VS_SY,x
-    cmp mxKeyY
-    bcc !skip+              // för nära: visas inte denna bildruta
-    ldy mpN
-    cpy #8
-    bcs !done+
-    lda mxKeyY
-    sec
-    sbc #2                  // byt på linjen efter att förra spriten ritats klart
-    cmp #TD_TOP_LINE+2
+!reuse:
+    sty mxHw
+    stx mxJ
+    sec                     // byt på linjen efter att förra spriten ritats klart
+    sbc #2
+    cmp #MUX_MIN_LINE
     bcs !+
-    lda #TD_TOP_LINE+2
-!:  sta MP_LINE,y
+    lda #MUX_MIN_LINE
+!:  ldy mpN
+    cpy #8
+    bcs !full+
+    sta MP_LINE,y
     lda mxHw
     sta MP_HW,y
-    stx mxJ
-    lda VS_ORD,x            // X = virtuell sprite
+    lda VS_ORD,x
     tax
     lda VS_XL,x
     sta MP_X,y
@@ -189,16 +202,24 @@ tdMuxPrepare:
     sta MP_C,y
     lda VS_M,x
     sta MP_M,y
-    lda VS_Y,x
-    ldx mxHw
-    sta HW_LASTY,x
-    ldx mxJ
     inc mpN
-!skip:
+    ldy mxHw
+!mark:
+    ldx mxJ
+    lda mxKeyY              // ledig igen 24 linjer längre ned (men inte om
+    cmp #212                // nästa sprite ändå skulle hamna under bilden)
+    bcc !+
+    lda #$ff
+    bne !st+
+!:  adc #24
+!st:
+    sta HW_FREE,y
+!next:
     inx
-    jmp !rest-
-!done:
-    rts
+    jmp !loop-
+!full:
+    ldx mxJ
+    jmp !next-
 
 // -------------------------------------------------------------------
 // I vblank (applyFrame): schemat blir aktivt

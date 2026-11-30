@@ -73,6 +73,8 @@ tdStart:
     sta nextD011
     lda #0
     sta $d015
+    lda #1                  // sprites via multiplexern
+    sta muxOn
     lda #COL_BLACK          // delade spritefärger: svart (kontur) och hud
     sta $d025
     lda #COL_LIGHT_RED

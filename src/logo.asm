@@ -154,8 +154,10 @@ buildLogoChars:
 // logoStart: slå på logon (anropas av showMenu efter rensning)
 // -------------------------------------------------------------------
 logoStart:
-    lda #0                  // nivå 3:s raster ska inte köras i menyn
+    lda #0                  // nivå 3:s raster och multiplexern ska inte köras i menyn
     sta tdOn
+    sta muxOn
+    sta maN
     jsr setSprShared
     ldx #119                // logoraderna: svart färg
     lda #COL_BLACK

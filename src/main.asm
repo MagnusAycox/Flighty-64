@@ -494,6 +494,12 @@ beginCave:
     jsr setSprShared
     lda #0
     sta tdOn
+    sta vsN
+    sta mpN
+    sta maN
+    lda #1                  // sprites via multiplexern
+    sta muxOn
+    lda #0
     sta $d015
     sta sprEnable
     sta sprXexp

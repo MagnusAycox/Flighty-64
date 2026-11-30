@@ -876,14 +876,17 @@ overlap:
 // -------------------------------------------------------------------
 buildSprites:
     lda #0
-    sta sprEnable
-    sta sprMsb
+    sta vsN
+    lda #1                  // allt i grottan är multicolor utom skeppets detaljer
+    sta vsTM
 
-    // ---- sprite 0: spelaren
+    // ---- spelaren (gubben eller skeppet)
     lda px
-    sta sprX
+    sta vsTX
+    lda #0
+    sta vsTXH
     lda py
-    sta sprY
+    sta vsTY
     lda pState
     beq !alive+
     lda frameCount
@@ -893,27 +896,31 @@ buildSprites:
     and #1
     clc
     adc #SPR_BOOM0
-    sta sprPtr
+    sta vsTP
     lda #COL_YELLOW
-    sta sprCol
-    jmp !show+
+    sta vsTC
+    jsr vsPush
+    jmp !bullets+
 !alive:
-    lda phase
+    lda invuln              // blinka när man är odödlig
+    beq !+
+    lda frameCount
+    and #4
+    bne !bullets+
+!:  lda phase
     cmp #PH_FLY
     bcc !run+
-    lda frameCount
+    lda frameCount          // skeppet: lågan flimrar
     lsr
     lsr
     and #1
     clc
     adc #SPR_SHIP0
-    sta sprPtr
-    lda #COL_LIGHT_GREY
-    sta sprCol
-    jmp !blink+
+    jsr pushShip
+    jmp !bullets+
 !run:
     lda #COL_CYAN
-    sta sprCol
+    sta vsTC
     lda facing              // spegelvänd gubbe när han tittar åt vänster
     beq !+
     lda #SPR_RUNL0-SPR_RUN0
@@ -923,8 +930,7 @@ buildSprites:
     lda #SPR_JUMP
     clc
     adc tmp0
-    sta sprPtr
-    jmp !blink+
+    jmp !push+
 !:  lda frameCount
     lsr
     lsr
@@ -932,70 +938,65 @@ buildSprites:
     clc
     adc #SPR_RUN0
     adc tmp0
-    sta sprPtr
-!blink:
-    lda invuln              // blinka när man är odödlig
-    beq !show+
-    lda frameCount
-    and #4
-    bne !nosprite+
-!show:
-    lda #1
-    sta sprEnable
-!nosprite:
+!push:
+    sta vsTP
+    jsr vsPush
 
-    // ---- sprite 1-2: skotten
+    // ---- skotten
+!bullets:
     ldx #0
 !loop:
     lda B_ON,x
     beq !next+
     lda B_XLO,x
-    sta sprX+1,x
+    sta vsTX
+    lda B_XHI,x
+    sta vsTXH
+    lda #COL_YELLOW
+    sta vsTC
     lda B_MEGA,x
     bne !mega+
     lda B_Y,x
-    sta sprY+1,x
+    sta vsTY
     lda #SPR_BULLET
     bne !ptr+
 !mega:
     lda B_Y,x               // mega-missil: ny bild varannan bildruta
     sec
     sbc #MEGA_SPR_Y
-    sta sprY+1,x
+    sta vsTY
     lda frameCount
     lsr
     and #7
     clc
     adc #SPR_MEGA0
 !ptr:
-    sta sprPtr+1,x
-    lda #COL_YELLOW
-    sta sprCol+1,x
-    lda bitTab+1,x
-    ora sprEnable
-    sta sprEnable
-    lda B_XHI,x
-    beq !next+
-    lda bitTab+1,x
-    ora sprMsb
-    sta sprMsb
+    sta vsTP
+    jsr vsPush
 !next:
     inx
     cpx #NUM_BUL
     bne !loop-
 
-    // ---- sprite 3-7: monster
+    // ---- monster (och skeppet på marken)
     ldx #0
 !loop:
     lda M_TYPE,x
     beq !next+
     tay
-    lda monColor,y
-    sta sprCol+3,x
     lda M_XLO,x
-    sta sprX+3,x
+    sta vsTX
+    lda M_XHI,x
+    sta vsTXH
     lda M_Y,x
-    sta sprY+3,x
+    sta vsTY
+    cpy #T_SHIP
+    bne !+
+    lda #SPR_SHIP0
+    jsr pushShip
+    jmp !next+
+!:  lda monColor,y
+    sta vsTC
     // animationsram 0/1
     lda frameCount
     lsr
@@ -1014,19 +1015,31 @@ buildSprites:
 !:  and #1
     clc
     adc monSprite,y
-    sta sprPtr+3,x
-    lda bitTab+3,x
-    ora sprEnable
-    sta sprEnable
-    lda M_XHI,x
-    beq !next+
-    lda bitTab+3,x
-    ora sprMsb
-    sta sprMsb
+    sta vsTP
+    jsr vsPush
 !next:
     inx
     cpx #NUM_MON
     bne !loop-
-    rts
+    jmp muxPrepare
+
+// pushShip: skeppet vid vsTX/vsTXH/vsTY, A = bild för kroppen.
+// De svarta hires-detaljerna läggs in först, så att de hamnar ovanpå.
+pushShip:
+    pha
+    lda #SPR_SHIP_DET
+    sta vsTP
+    lda #COL_BLACK
+    sta vsTC
+    lda #0
+    sta vsTM
+    jsr vsPush
+    pla
+    sta vsTP
+    lda #COL_CYAN
+    sta vsTC
+    lda #1
+    sta vsTM
+    jmp vsPush
 
 bitTab: .byte $01, $02, $04, $08, $10, $20, $40, $80

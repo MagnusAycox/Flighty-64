@@ -541,7 +541,7 @@ def test_mega(shots=None):
         c.ram[addr(c, 'invuln')] = 100
         c.ram[addr(c, 'M_Y')] = c.ram[addr(c, 'M_Y') + 1] = py + 4   # står still i höjd
         c.run_frame()
-        for k in range(1, 3):
+        for k in range(8):                  # (multiplexern väljer hårdvarusprite)
             if c.io[0x15] & (1 << k) and mega0 <= c.ram[0x8000 + 0x3f8 + k] < mega0 + 8:
                 seen_ptr.add(c.ram[0x8000 + 0x3f8 + k])
         if peek(c, 'M_TYPE') == 4 and peek(c, 'B_ON') and peek(c, 'M_TYPE', 1) != 4:
@@ -664,7 +664,7 @@ def main():
     for _ in range(3):
         c.run_frame()
     assert peek(c, 'gameState') == 1, "spelet startade inte"
-    assert c.io[0x1b] == 0 and c.io[0x17] == 0 and c.io[0x1c] == 0xff, "spritelägen inte återställda"
+    assert c.io[0x1b] == 0 and c.io[0x17] == 0 and c.io[0x1d] == 0, "spritelägen inte återställda"
     assert peek(c, 'logoOn') == 0, "logons raster körs fortfarande"
     c.frame_busy.clear()
     cave_start = c.frame

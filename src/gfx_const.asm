@@ -51,6 +51,7 @@
 .const SPR_JUMPER_K = 175   // hires
 .const SPR_JUMPER_S = 176   // hires
 .const SPR_JUMPER_C = 177   // hires
+.const SPR_SHIP_DET = 178   // hires
 
 .const CH_ROCK0    = 64
 .const CH_ROCK1    = 65
@@ -64,7 +65,7 @@
 
 .const GFX_CHARS_LEN   = 72
 .const BOUNCE_LEN      = 139   // bildrutor i flaggans studsserie
-.const GFX_SPRITES_LEN = 3200
+.const GFX_SPRITES_LEN = 3264
 
 // Nivå 3: block (metatiles) och teckenkoder
 .const MT_GRASS0    = 0   // '.', tecken 88-91
@@ -105,7 +106,7 @@
 .const BOX_SHIP_L = 0
 .const BOX_SHIP_R = 23
 .const BOX_SHIP_T = 5
-.const BOX_SHIP_B = 13
+.const BOX_SHIP_B = 16
 .const BOX_WALK_L = 2
 .const BOX_WALK_R = 23
 .const BOX_WALK_T = 9

@@ -360,6 +360,8 @@
 .const tmp7        = $ed
 .const keyPrev     = $ee          // F-tangenterna förra bildrutan (bit 3-6)
 .const megaOn      = $ef          // F5: mega-missiler i flygfasen
+.const mxUsed      = $f0          // multiplexern: antal hårdvarusprites i bruk
+.const muxOn       = $f1          // 1 = multiplexern används (grottan och nivå 3)
 
 // Mega-missilens träffyta relativt skottets x/y (skottets y är den stora
 // missilens mitt; de små cirklar 7 pixlar upp och ned)
