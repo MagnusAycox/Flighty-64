@@ -24,25 +24,33 @@
 .const SPR_SEEK1    = 148
 .const SPR_FLAGBAR  = 149
 .const SPR_FLAGBAR4 = 150
-.const SPR_TD_PLAYER0 = 151
-.const SPR_TD_PLAYER1 = 152
-.const SPR_TD_ENEMY0 = 153
-.const SPR_TD_ENEMY1 = 154
-.const SPR_TD_ENEMYT = 155
-.const SPR_TD_GSHADOW = 156
-.const SPR_TD_SHADOW = 157
-.const SPR_TD_GRENADE = 158
-.const SPR_TD_EBULLET = 159
-.const SPR_TD_BULLET = 160
-.const SPR_TD_BOOM0 = 161
-.const SPR_TD_BOOM1 = 162
-.const SPR_CANOPY_TL = 163   // hires
-.const SPR_CANOPY_TR = 164   // hires
-.const SPR_CANOPY_BL = 165   // hires
-.const SPR_CANOPY_BR = 166   // hires
-.const SPR_JUMPER_K = 167   // hires
-.const SPR_JUMPER_S = 168   // hires
-.const SPR_JUMPER_C = 169   // hires
+.const SPR_MEGA0    = 151
+.const SPR_MEGA1    = 152
+.const SPR_MEGA2    = 153
+.const SPR_MEGA3    = 154
+.const SPR_MEGA4    = 155
+.const SPR_MEGA5    = 156
+.const SPR_MEGA6    = 157
+.const SPR_MEGA7    = 158
+.const SPR_TD_PLAYER0 = 159
+.const SPR_TD_PLAYER1 = 160
+.const SPR_TD_ENEMY0 = 161
+.const SPR_TD_ENEMY1 = 162
+.const SPR_TD_ENEMYT = 163
+.const SPR_TD_GSHADOW = 164
+.const SPR_TD_SHADOW = 165
+.const SPR_TD_GRENADE = 166
+.const SPR_TD_EBULLET = 167
+.const SPR_TD_BULLET = 168
+.const SPR_TD_BOOM0 = 169
+.const SPR_TD_BOOM1 = 170
+.const SPR_CANOPY_TL = 171   // hires
+.const SPR_CANOPY_TR = 172   // hires
+.const SPR_CANOPY_BL = 173   // hires
+.const SPR_CANOPY_BR = 174   // hires
+.const SPR_JUMPER_K = 175   // hires
+.const SPR_JUMPER_S = 176   // hires
+.const SPR_JUMPER_C = 177   // hires
 
 .const CH_ROCK0    = 64
 .const CH_ROCK1    = 65
@@ -56,7 +64,7 @@
 
 .const GFX_CHARS_LEN   = 72
 .const BOUNCE_LEN      = 139   // bildrutor i flaggans studsserie
-.const GFX_SPRITES_LEN = 2688
+.const GFX_SPRITES_LEN = 3200
 
 // Nivå 3: block (metatiles) och teckenkoder
 .const MT_GRASS0    = 0   // '.', tecken 88-91

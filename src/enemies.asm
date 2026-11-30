@@ -657,33 +657,16 @@ collisions:
     beq !mnext+
     jsr monsterBoxA
     ldy tmp5
-    lda B_XLO,y             // skottets högra kant
-    clc
-    adc #BOX_BULLET_R
-    sta ovR
-    lda B_XHI,y
-    adc #0
-    sta ovR+1
-    lda B_Y,y
-    clc
-    adc #BOX_BULLET_B
-    sta ovRY
-    lda ovW
-    clc
-    adc #BOX_BULLET_R-BOX_BULLET_L
-    sta ovW
-    lda ovWY
-    clc
-    adc #BOX_BULLET_B-BOX_BULLET_T
-    sta ovWY
+    jsr shotBoxB
     jsr overlap
     bcc !mnext+
-    // träff!
-    ldy tmp5
-    lda #0
+    ldy tmp5                // träff!
+    lda B_MEGA,y
+    bne !+                  // mega-missilen fortsätter
     sta B_ON,y
     jsr killMonster
     jmp !bnext+
+!:  jsr killMonster
 !mnext:
     dex
     bpl !mloop-
@@ -756,6 +739,53 @@ monsterBoxA:
     lda boxW,y
     sta ovW
     lda boxH,y
+    sta ovWY
+    rts
+
+// Box B = skott Y (högerkant, underkant), lägger till bredd/höjd.
+// Mega-missilen har en större träffyta.
+shotBoxB:
+    lda B_MEGA,y
+    bne !mega+
+    lda B_XLO,y
+    clc
+    adc #BOX_BULLET_R
+    sta ovR
+    lda B_XHI,y
+    adc #0
+    sta ovR+1
+    lda B_Y,y
+    clc
+    adc #BOX_BULLET_B
+    sta ovRY
+    lda ovW
+    clc
+    adc #BOX_BULLET_R-BOX_BULLET_L
+    sta ovW
+    lda ovWY
+    clc
+    adc #BOX_BULLET_B-BOX_BULLET_T
+    sta ovWY
+    rts
+!mega:
+    lda B_XLO,y
+    clc
+    adc #MEGA_R
+    sta ovR
+    lda B_XHI,y
+    adc #0
+    sta ovR+1
+    lda B_Y,y
+    clc
+    adc #MEGA_B
+    sta ovRY
+    lda ovW
+    clc
+    adc #MEGA_R-MEGA_L
+    sta ovW
+    lda ovWY
+    clc
+    adc #MEGA_H
     sta ovWY
     rts
 
@@ -914,9 +944,23 @@ buildSprites:
     beq !next+
     lda B_XLO,x
     sta sprX+1,x
+    lda B_MEGA,x
+    bne !mega+
     lda B_Y,x
     sta sprY+1,x
     lda #SPR_BULLET
+    bne !ptr+
+!mega:
+    lda B_Y,x               // mega-missil: ny bild varannan bildruta
+    sec
+    sbc #MEGA_SPR_Y
+    sta sprY+1,x
+    lda frameCount
+    lsr
+    and #7
+    clc
+    adc #SPR_MEGA0
+!ptr:
     sta sprPtr+1,x
     lda #COL_YELLOW
     sta sprCol+1,x

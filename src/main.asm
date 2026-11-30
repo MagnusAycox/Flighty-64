@@ -233,8 +233,18 @@ cheatKeys:
     lda megaOn
     eor #1
     sta megaOn
+    stx tmp4
     lda #SFX_BLIP
     jsr playSfx
+    lda #<msgMegaOff
+    ldx #>msgMegaOff
+    ldy megaOn
+    beq !off+
+    lda #<msgMegaOn
+    ldx #>msgMegaOn
+!off:
+    jsr showMsg
+    ldx tmp4
 !:  txa
     and #KEY_F7
     beq !rts+
@@ -278,10 +288,9 @@ cheatNextLevel:
     cmp #99
     bcs !+
     inc level
-!:  lda #0
-    sta megaOn
-    jsr startLevel
+!:  jsr startLevel
     jmp gameLoop
+
 
 // -------------------------------------------------------------------
 // 8-bitars slumptal (16-bitars xorshift). Bevarar X och Y.
@@ -452,6 +461,7 @@ startGame:
     lda #3
     sta lives
     lda #0                  // första extralivet
+    sta megaOn
     sta EXTRA_NEXT
     sta EXTRA_NEXT+2
     lda #EXTRA_FIRST

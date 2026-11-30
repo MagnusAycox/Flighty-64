@@ -359,6 +359,14 @@
 .const tmp7        = $ed
 .const keyPrev     = $ee          // F-tangenterna förra bildrutan (bit 3-6)
 .const megaOn      = $ef          // F5: mega-missiler i flygfasen
+
+// Mega-missilens träffyta relativt skottets x/y (skottets y är den stora
+// missilens mitt; de små cirklar 7 pixlar upp och ned)
+.const MEGA_L = 4
+.const MEGA_R = 19
+.const MEGA_H = 17               // höjd: från 8 över till 9 under
+.const MEGA_B = 9
+.const MEGA_SPR_Y = 10            // spritens y = skottets y - 10
 .const LOGO_LINES  = $c180        // 27 byte: $d021 per rasterlinje, linje 58-84
 .const LOGO_D016   = $c1a0        // 27 byte: $d016 per rasterlinje, linje 58-84
 .const sprX        = $68          // 8 byte
@@ -389,6 +397,7 @@
 .const B_Y         = $c146
 .const B_DX        = $c148
 .const B_DY        = $c14a
+.const B_MEGA      = $c14c        // 1 = mega-missil (F5, flygfasen, rakt fram)
 .const M_VY        = $c160        // hoppande monster: hastighet (px*4)
 
 .const TD_META     = $c1c0        // 20 byte: blockraden som genereras

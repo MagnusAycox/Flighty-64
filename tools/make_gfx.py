@@ -330,6 +330,55 @@ _mirrored = [(n.replace("RUN", "RUNL").replace("JUMP", "JUMPL"), a, [row[::-1] f
              for n, a, r in SPRITES if n in ("RUN0", "RUN1", "JUMP")]
 SPRITES = SPRITES[:3] + _mirrored + SPRITES[3:]
 
+# Mega-missil (F5 i flygfasen): en stor missil i mitten och två små som
+# cirklar runt den. En sprite, 8 bilder som byts via spritepekaren.
+# Den lilla missilen som är bakom den stora ritas först (och mörkare).
+def _mega_frames():
+    import math
+    frames = []
+    for f in range(8):
+        g = [['.'] * 12 for _ in range(21)]
+
+        def put(x, y, c):
+            if 0 <= x < 12 and 0 <= y < 21:
+                g[y][x] = c
+
+        def small(x, y, front):
+            if front:                       # låga, vit kropp, ljusröd nos
+                for i, c in enumerate("bwwws"):
+                    put(x + i, y, c)
+            else:                           # bakom: kortare och ljusröd
+                for i, c in enumerate(".bsss"):
+                    if c != '.':
+                        put(x + i, y, c)
+        ms = []
+        for k in range(2):
+            a = 2 * math.pi * (f / 8 + k / 2)
+            ms.append((math.cos(a), 10 + round(7 * math.sin(a))))
+        for depth, y in sorted(ms):
+            if depth < 0:
+                small(5 + round(2 * depth), y, False)
+        put(2, 10, 'b')                     # den stora missilen
+        put(3, 9, 'b')
+        put(3, 11, 'b')
+        for x in range(3, 8):
+            put(x, 10, 'w')
+        for x in range(4, 7):
+            put(x, 9, 'w')
+            put(x, 11, 'w')
+        put(8, 10, 's')
+        put(7, 9, 's')
+        put(7, 11, 's')
+        for depth, y in sorted(ms):
+            if depth >= 0:
+                small(5 + round(2 * depth), y, True)
+        frames.append([''.join(r) for r in g])
+    return frames
+
+
+for _i, _rows in enumerate(_mega_frames()):
+    SPRITES.append(("MEGA%d" % _i, "top", _rows))
+
 # Nivå 3: multicolor-sprites (gfx_level3.SPR) under nya namn
 for _src, _dst in (('PLAYER_UP', 'TD_PLAYER0'), ('PLAYER_UP2', 'TD_PLAYER1'),
                    ('ENEMY_DOWN', 'TD_ENEMY0'), ('ENEMY_DOWN2', 'TD_ENEMY1'),

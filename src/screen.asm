@@ -645,6 +645,17 @@ bonusLife:
 !:  lda #SFX_LIFE
     jmp playSfx
 
+msgMegaOn:                  // F5
+    .byte 0, 13, COL_YELLOW
+    .text "MEGA MISSILES"
+    .byte 0
+    .byte $ff
+msgMegaOff:
+    .byte 0, 13, COL_YELLOW
+    .text "NORMAL SHOTS"
+    .byte 0
+    .byte $ff
+
 msgLife:
     .byte 0, 14, COL_YELLOW
     .text "EXTRA LIFE!"

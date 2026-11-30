@@ -172,6 +172,21 @@ Så här såg planen ut (mockups med spelets grafik):
 
 ![Mockups av nivå 3](docs/niva3/oversikt.png)
 
+### Tangenter (för att prova och testa)
+
+| Tangent | Vad som händer                                                  |
+|---------|-----------------------------------------------------------------|
+| F1      | Hoppa till nästa våg                                            |
+| F3      | Hoppa till nästa nivå (utan extraliv)                           |
+| F5      | Mega-missiler av/på (flygfasen)                                 |
+| F7      | 4 granater till, högst 9 (nivå 3)                               |
+
+**Mega-missiler:** med F5 påslaget blir skotten rakt fram i flygfasen
+mega-missiler: en stor missil med två små som cirklar runt den. De går
+igenom monstren och dödar alla de träffar. Skotten snett upp och snett ned
+är vanliga skott. Varje mega-missil är en enda sprite med 8 bilder som
+byts via spritepekaren varannan bildruta.
+
 ### Poäng och liv
 
 | Händelse                    | Poäng |

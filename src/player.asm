@@ -316,16 +316,18 @@ fireCheck:
     rts
 !:  lda joy
     and #JOY_FIRE
-    beq !done+
+    beq !no+
     lda phase
     cmp #PH_DOCK
-    beq !done+
+    beq !no+
     ldy #0
     lda B_ON
     beq !free+
     iny
     lda B_ON+1
-    bne !done+
+    beq !free+
+!no:
+    rts
 !free:
     lda phase
     cmp #PH_FLY
@@ -356,6 +358,11 @@ fireCheck:
 !go:
     lda #1
     sta B_ON,y
+    lda #0                  // mega-missil: F5 på och rakt fram i flygfasen
+    cpx #SHOT_FLY
+    bne !+
+    lda megaOn
+!:  sta B_MEGA,y
     lda #10
     sta fireCool
     lda shotDX,x

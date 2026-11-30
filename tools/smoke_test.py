@@ -464,6 +464,66 @@ def test_keys():
     print("tangenter: F1 nästa våg, F3 nästa nivå, F5 mega av/på, F7 granater")
 
 
+def test_mega(shots=None):
+    """F5 i flygfasen: skott rakt fram blir mega-missiler (en sprite, 8
+    bilder) som går igenom monster. Snett upp/ned är vanliga skott."""
+    c = emu.load(PRG, SYM)
+    for _ in range(20):
+        c.run_frame()
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for _ in range(3):
+        c.run_frame()
+    for _ in range(4):                      # F1 x 4: rymdskeppet
+        press(c, KEY_F1)
+    c.ram[addr(c, 'phase')] = 2             # PH_FLY: sitt i skeppet
+    for _ in range(60):
+        c.ram[addr(c, 'invuln')] = 100
+        c.run_frame()
+    press(c, KEY_F5)
+    assert peek(c, 'megaOn') == 1
+    mega0 = addr(c, 'SPR_MEGA0')
+    # två monster på rad framför skeppet
+    for i in range(8):
+        c.ram[addr(c, 'M_TYPE') + i] = 0
+    py = peek(c, 'py')
+    for i, x in enumerate((150, 200)):
+        for name, val in (('M_TYPE', 2), ('M_XLO', x), ('M_XHI', 0), ('M_Y', py + 4),
+                          ('M_SPEED', 0), ('M_BASEY', py + 4), ('M_PHASE', 0), ('M_TIMER', 0)):
+            c.ram[addr(c, name) + i] = val
+    c.ram[addr(c, 'spawnTimer')] = 200
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    seen_ptr, killed_first_alive = set(), False
+    for f in range(40):
+        c.ram[addr(c, 'invuln')] = 100
+        c.ram[addr(c, 'M_Y')] = c.ram[addr(c, 'M_Y') + 1] = py + 4   # står still i höjd
+        c.run_frame()
+        for k in range(1, 3):
+            if c.io[0x15] & (1 << k) and mega0 <= c.ram[0x8000 + 0x3f8 + k] < mega0 + 8:
+                seen_ptr.add(c.ram[0x8000 + 0x3f8 + k])
+        if peek(c, 'M_TYPE') == 4 and peek(c, 'B_ON') and peek(c, 'M_TYPE', 1) != 4:
+            killed_first_alive = True           # första dog, missilen lever
+        if shots and f == 6:
+            c.render(os.path.join(shots, 'mega.png'))
+    assert peek(c, 'B_MEGA') == 1 or peek(c, 'B_MEGA', 1) == 1, "skottet blev ingen mega-missil"
+    assert peek(c, 'M_TYPE') != 2 and peek(c, 'M_TYPE', 1) != 2, "mega-missilen dödade inte båda monstren"
+    assert killed_first_alive, "mega-missilen ska gå igenom första monstret"
+    assert len(seen_ptr) >= 6, "mega-missilen animeras inte: %s" % sorted(seen_ptr)
+    # snett upp är fortfarande ett vanligt skott
+    for _ in range(20):
+        c.run_frame()
+    c.joy = 16 | 1
+    c.run_frame()
+    c.joy = 0
+    c.run_frame()
+    on = [k for k in range(2) if peek(c, 'B_ON', k)]
+    assert on and all(peek(c, 'B_MEGA', k) == 0 for k in on), "snett upp ska vara vanligt skott"
+    print("mega-missiler: en sprite, %d bilder, går igenom monster" % len(seen_ptr))
+
+
 def main():
     shots = None
     if '--shots' in sys.argv:
@@ -476,6 +536,7 @@ def main():
         sys.exit("Bygget misslyckades")
     test_extra_life()
     test_keys()
+    test_mega(shots)
     if '--level3' in sys.argv:
         test_level3(shots)
         print("OK")
