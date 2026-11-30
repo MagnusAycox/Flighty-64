@@ -409,6 +409,61 @@ def test_extra_life():
     print("extraliv: vid 1000, 5000, 10000, 15000 ... (högst 9 liv)")
 
 
+KEY_F1, KEY_F3, KEY_F5, KEY_F7 = (0, 4), (0, 5), (0, 6), (0, 3)   # (rad, kolumn)
+
+
+def press(c, key, frames=3):
+    c.keys = {key}
+    for _ in range(4):
+        c.run_frame()
+    c.keys = set()
+    for _ in range(frames):
+        c.run_frame()
+
+
+def test_keys():
+    """F1 nästa våg, F3 nästa nivå, F5 mega-missiler av/på, F7 granater."""
+    c = emu.load(PRG, SYM)
+    for _ in range(20):
+        c.run_frame()
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for _ in range(3):
+        c.run_frame()
+    c.ram[addr(c, 'invuln')] = 250
+    c.keys = {KEY_F1}                       # hålls nere: bara en våg
+    for _ in range(16):
+        c.run_frame()
+    c.keys = set()
+    c.run_frame()
+    assert peek(c, 'wave') == 1, "F1 (nedhållen) ska ge exakt en ny våg: %d" % peek(c, 'wave')
+    press(c, KEY_F5)
+    assert peek(c, 'megaOn') == 1, "F5 slog inte på mega-missilerna"
+    press(c, KEY_F5)
+    assert peek(c, 'megaOn') == 0, "F5 slog inte av mega-missilerna"
+    press(c, KEY_F3, 5)
+    assert peek(c, 'level') == 2 and peek(c, 'wave') == 0 and peek(c, 'tdOn') == 0, "F3 gav inte nivå 2"
+    lives = peek(c, 'lives')
+    press(c, KEY_F3, 5)
+    assert peek(c, 'level') == 3 and peek(c, 'tdOn') == 1, "F3 gav inte nivå 3"
+    assert peek(c, 'lives') == lives, "F3 ska inte ge extraliv"
+    for _ in range(400):                    # vänta tills han har landat
+        c.run_frame()
+        if peek(c, 'tdState') == 2:
+            break
+    press(c, KEY_F7)
+    press(c, KEY_F7)
+    press(c, KEY_F7)
+    assert peek(c, 'tdGren') == 9, "F7 gav inte granater (högst 9): %d" % peek(c, 'tdGren')
+    press(c, KEY_F1)
+    assert peek(c, 'wave') == 1, "F1 bytte inte våg på nivå 3"
+    assert c.io[0xc02] == 0, "port A ska vara ingång efter tangentbordet (joysticken)"
+    press(c, KEY_F3, 5)
+    assert peek(c, 'level') == 4 and peek(c, 'tdOn') == 0, "F3 gav inte nivå 4"
+    print("tangenter: F1 nästa våg, F3 nästa nivå, F5 mega av/på, F7 granater")
+
+
 def main():
     shots = None
     if '--shots' in sys.argv:
@@ -420,6 +475,7 @@ def main():
     if r.returncode:
         sys.exit("Bygget misslyckades")
     test_extra_life()
+    test_keys()
     if '--level3' in sys.argv:
         test_level3(shots)
         print("OK")

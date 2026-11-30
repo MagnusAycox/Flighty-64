@@ -425,6 +425,8 @@ columnPassed:
     lda waveCol
     cmp #WAVE_LEN
     bne !done+
+// Vågen är slut (anropas också av F1, se cheatKeys)
+caveWaveEnd:
     lda #0
     sta waveCol
     inc wave

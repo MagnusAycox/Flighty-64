@@ -357,6 +357,8 @@
 .const tdTY        = $eb
 .const tmp6        = $ec
 .const tmp7        = $ed
+.const keyPrev     = $ee          // F-tangenterna förra bildrutan (bit 3-6)
+.const megaOn      = $ef          // F5: mega-missiler i flygfasen
 .const LOGO_LINES  = $c180        // 27 byte: $d021 per rasterlinje, linje 58-84
 .const LOGO_D016   = $c1a0        // 27 byte: $d016 per rasterlinje, linje 58-84
 .const sprX        = $68          // 8 byte

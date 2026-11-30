@@ -80,6 +80,7 @@ class C64:
         self.irq_latch = 0
         self.raster_cmp = 0
         self.joy = 0          # bitar: 1 upp 2 ned 4 vänster 8 höger 16 fire
+        self.keys = set()     # nedtryckta tangenter (rad, kolumn) i matrisen
         self.line_regs = [None] * LINES
         self.line_spr = [None] * LINES
         self.frame = 0
@@ -152,7 +153,13 @@ class C64:
             if rr == 0:
                 return (~self.joy) & 0xff
             if rr == 1:
-                return 0xff
+                # tangentbordet: rader som port A driver låga (utgång i $dc02)
+                rows = ~self.io[0xc00] & self.io[0xc02] & 0xff
+                v = 0xff
+                for row, col in self.keys:
+                    if rows & (1 << row):
+                        v &= ~(1 << col)
+                return v & 0xff
             if rr == 0x0d:
                 return 0
             return self.io[0xc00 + rr]

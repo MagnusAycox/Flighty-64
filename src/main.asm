@@ -117,6 +117,7 @@ menuLoop:
 gameLoop:
     jsr waitFrame
     jsr applyFrame          // sprites + scrollregister (i vblank)
+    jsr cheatKeys           // F1/F3/F5/F7 (se nedan)
     lda tdOn                // nivå 3 har en egen loop (topdown.asm)
     beq !+
     jmp tdFrame
@@ -181,6 +182,106 @@ readJoy:
     and joy
     sta joyNew
     rts
+
+// -------------------------------------------------------------------
+// Tangenterna F1-F7 under spelet (för att prova och testa):
+//   F1 nästa våg, F3 nästa nivå, F5 mega-missiler av/på (flygfasen),
+//   F7 fler granater (nivå 3)
+// F-tangenterna ligger i tangentbordsmatrisens rad 0 ($dc00 = $fe):
+// F7 = bit 3, F1 = bit 4, F3 = bit 5, F5 = bit 6 i $dc01.
+// -------------------------------------------------------------------
+.const KEY_F7 = $08
+.const KEY_F1 = $10
+.const KEY_F3 = $20
+.const KEY_F5 = $40
+
+cheatKeys:
+    lda gameState
+    cmp #ST_PLAY
+    bne !rts+
+    lda #$ff                // port A utgång: välj rad 0
+    sta $dc02
+    lda #$fe
+    sta $dc00
+    lda $dc01
+    eor #$ff
+    and #KEY_F1+KEY_F3+KEY_F5+KEY_F7
+    tax
+    lda #$ff                // tillbaka: port A ingång (joystick 2)
+    sta $dc00
+    lda #0
+    sta $dc02
+    txa
+    tay
+    eor keyPrev             // bara nya tryck
+    sty keyPrev
+    and keyPrev
+    beq !rts+
+    tax
+    and #KEY_F3
+    beq !+
+    pla                     // F3: nästa nivå (lämnar den här bildrutan)
+    pla
+    jmp cheatNextLevel
+!:  txa
+    and #KEY_F1
+    beq !+
+    jsr cheatNextWave
+!:  txa
+    and #KEY_F5
+    beq !+
+    lda megaOn
+    eor #1
+    sta megaOn
+    lda #SFX_BLIP
+    jsr playSfx
+!:  txa
+    and #KEY_F7
+    beq !rts+
+    lda tdOn
+    beq !rts+
+    lda tdGren              // som en låda: +4, högst 9
+    clc
+    adc #4
+    cmp #10
+    bcc !+
+    lda #9
+!:  sta tdGren
+    lda #SFX_PICKUP
+    jmp playSfx
+!rts:
+    rts
+
+// F1: avsluta vågen nu
+cheatNextWave:
+    lda tdOn
+    beq !cave+
+    lda tdState
+    cmp #TDS_PLAY
+    bne !rts+
+    lda #TD_WAVE_ROWS-1     // nästa rad som passeras byter våg
+    sta tdRows
+    jmp tdRowPassed
+!cave:
+    lda phase
+    cmp #PH_RUN
+    beq !+
+    cmp #PH_FLY
+    bne !rts+
+!:  jmp caveWaveEnd
+!rts:
+    rts
+
+// F3: nästa nivå direkt (utan extraliv)
+cheatNextLevel:
+    lda level
+    cmp #99
+    bcs !+
+    inc level
+!:  lda #0
+    sta megaOn
+    jsr startLevel
+    jmp gameLoop
 
 // -------------------------------------------------------------------
 // 8-bitars slumptal (16-bitars xorshift). Bevarar X och Y.
