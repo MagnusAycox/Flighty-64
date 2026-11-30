@@ -1351,11 +1351,17 @@ tdGateBlast:
     jsr tdAbsDX
     cmp #22
     bcs !miss+
-    lda tdGateY
-    clc
-    adc #10
+    lda tdGateY             // smällen vid porten: från 40 pixlar över dess
+    clc                     // nederkant till 10 under (annars flög den
+    adc #10                 // över muren eller landade framför)
     cmp tbAY
-    bcs !hit+
+    bcc !miss+
+    lda tdGateY
+    sec
+    sbc #40
+    cmp tbAY
+    bcc !hit+
+    beq !hit+
 !miss:
     rts
 !hit:

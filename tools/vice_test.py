@@ -431,11 +431,17 @@ def run_level3(a, g, mon, frame, snap, joy):
                 snap('lv3_clear.png')
         if st[1] and st[3] == 3:
             gate += 1
-            if gate % 500 == 0:
+            if gate % 500 == 0 or gate in (1, 50, 100, 200):
                 v = TdView(get)
-                print("  vid porten %d bildrutor: granater %d, gubben %d,%d, granat i luften %d" % (
-                    gate, v.gren, v.px, v.py, v.pg_on))
-                snap('lv3_port_%d.png' % gate)
+                from smoke_test import TD_BOX, _td_plan
+                free = lambda x, y: not any(v.solid(x + a, y + b) for a, b in TD_BOX)
+                print("  vid porten %d bildrutor: granater %d, gubben %d,%d, granat i luften %d, "
+                      "tdGateY %d, pState %d, joy %d, väg %d, fritt h/v/n %s" % (
+                          gate, v.gren, v.px, v.py, v.pg_on, v.gate_y, g.peek('pState'),
+                          joy[0], len(_td_plan['path']),
+                          [free(v.px + dx, v.py + dy) for dx, dy in ((4, 0), (-4, 0), (0, 4))]))
+                if gate % 500 == 0:
+                    snap('lv3_port_%d.png' % gate)
         if st[0] == 4 and st[1] == 0:
             break
     assert g.peek('level') == 4 and g.peek('tdOn') == 0, "nivå 4 startade inte efter nivå 3"

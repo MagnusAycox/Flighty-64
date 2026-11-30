@@ -103,8 +103,8 @@ uppåt eller snett uppåt medan du hoppar.
 ### Fas 2: rymdskeppet (ca 50 sekunder)
 
 Efter springfasen planar marken ut och ett **rymdskepp** står och väntar.
-Spring in i det för att kliva ombord (+100 poäng). Missar du skeppet kommer
-ett nytt.
+Grottan stannar när skeppet har kommit in på skärmen, och står still tills
+du springer in i skeppet för att kliva ombord (+100 poäng).
 
 | Joystick   | Funktion                                    |
 |------------|---------------------------------------------|

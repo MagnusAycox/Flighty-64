@@ -151,10 +151,10 @@ def td_bot(v, f):
             return y <= 120 and free(x, y - 1)
         mode = 'scroll'
     elif v.gren:
-        gy = min(v.gate_y + 70, 200)
-
+        # samma villkor som tdGateBlast: smällen (x+13, y-70) inom 21
+        # pixlar från portens mitt och 40 över till 10 under dess nederkant
         def goal(x, y):
-            return 156 <= x <= 186 and gy - 24 <= y <= gy
+            return abs(x + 13 - 184) < 21 and v.gate_y - 40 <= y - 70 <= v.gate_y + 10
         mode = 'gate'
     else:
         goal = v.crate
@@ -464,6 +464,41 @@ def test_keys():
     print("tangenter: F1 nästa våg, F3 nästa nivå, F5 mega av/på, F7 granater")
 
 
+def test_ship_waits():
+    """Rymdskeppet stannar på skärmen (och grottan med det) tills gubben
+    har klivit in. Förut scrollade det ut till vänster och kom tillbaka."""
+    c = emu.load(PRG, SYM)
+    for _ in range(20):
+        c.run_frame()
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for _ in range(3):
+        c.run_frame()
+    for _ in range(4):
+        press(c, KEY_F1)
+    assert peek(c, 'phase') == 1, "skeppet kom inte efter våg 4"
+    ship = lambda: [i for i in range(8) if peek(c, 'M_TYPE', i) == addr(c, 'T_SHIP')]
+    xs = []
+    for f in range(600):                    # stå still och vänta
+        c.ram[addr(c, 'invuln')] = 100
+        c.run_frame()
+        s_ = ship()
+        if s_:
+            xs.append(peek(c, 'M_XLO', s_[0]) + 256 * peek(c, 'M_XHI', s_[0]))
+    assert len(ship()) == 1 and peek(c, 'scrollSpeed') == 0, "skeppet och grottan stannade inte"
+    assert len(set(xs[-200:])) == 1 and xs[-1] <= 200, "skeppet står inte still: %s" % xs[-5:]
+    for f in range(400):                    # gå till skeppet och hoppa in
+        c.ram[addr(c, 'invuln')] = 100
+        c.joy = 8 | (16 if f % 20 < 3 else 0) | (1 if f % 30 < 10 else 0)
+        c.run_frame()
+        if peek(c, 'phase') == 2:
+            break
+    c.joy = 0
+    assert peek(c, 'phase') == 2 and peek(c, 'scrollSpeed') == 2, "kom inte in i skeppet / grottan scrollar inte"
+    print("rymdskeppet väntar vid x=%d tills gubben kliver in" % xs[-1])
+
+
 def test_mega(shots=None):
     """F5 i flygfasen: skott rakt fram blir mega-missiler (en sprite, 8
     bilder) som går igenom monster. Snett upp/ned är vanliga skott."""
@@ -536,6 +571,7 @@ def main():
         sys.exit("Bygget misslyckades")
     test_extra_life()
     test_keys()
+    test_ship_waits()
     test_mega(shots)
     if '--level3' in sys.argv:
         test_level3(shots)

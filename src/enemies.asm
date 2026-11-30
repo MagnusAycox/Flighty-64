@@ -232,7 +232,14 @@ flyerMove:
 
 // Rymdskeppet står på marken
 shipMove:
-    jsr monsterCol
+    lda M_XHI,x             // skeppet framme: grottan stannar tills
+    bne !+                  // gubben har klivit in
+    lda M_XLO,x
+    cmp #SHIP_STOP_X
+    bcs !+
+    lda #0
+    sta scrollSpeed
+!:  jsr monsterCol
     lda RING_FLOORY,y
     cmp #PIT_Y
     beq !+

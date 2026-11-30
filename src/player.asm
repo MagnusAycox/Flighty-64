@@ -473,6 +473,8 @@ boardShip:
 !:  sta px
     lda #PH_FLY
     sta phase
+    lda #2                  // grottan scrollar igen (stod still vid skeppet)
+    sta scrollSpeed
     lda #0
     sta wave
     sta waveCol

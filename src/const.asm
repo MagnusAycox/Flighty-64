@@ -53,6 +53,7 @@
 // Faser
 .const PH_RUN      = 0            // gubben springer
 .const PH_LANDING  = 1            // rymdskeppet väntar på marken
+.const SHIP_STOP_X = 200          // där skeppet stannar (och grottan med det)
 .const PH_FLY      = 2            // vi flyger rymdskeppet
 .const PH_DOCK     = 3            // skeppet landar, nästa nivå börjar
 
