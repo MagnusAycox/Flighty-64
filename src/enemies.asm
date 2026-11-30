@@ -99,7 +99,7 @@ bulletsUpdate:
 !next:
     dex
     bpl !loop-
-    rts
+    jmp cebUpdate
 
 // -------------------------------------------------------------------
 // Monstren
@@ -287,7 +287,110 @@ floaterMove:
     bcc !+
     sta M_Y,x
     inc M_TIMER,x
-!:  rts
+!:  jmp floaterShoot
+
+// Svävaren skjuter mot skeppet: flygfasen, våg 3 och 4. Chansen per
+// bildruta är nivå/128 (högst 6/128), och svävaren måste vara minst 48
+// pixlar framför skeppet.
+floaterShoot:
+    lda phase
+    cmp #PH_FLY
+    bne !rts+
+    lda wave
+    cmp #2
+    bcc !rts+
+    lda pState
+    bne !rts+
+    lda M_XHI,x
+    bne !rts+
+    lda M_XLO,x
+    sec
+    sbc px
+    bcc !rts+
+    cmp #48
+    bcc !rts+
+    lda level
+    cmp #7
+    bcc !+
+    lda #6
+!:  sta tmp1
+    jsr rnd
+    and #127
+    cmp tmp1
+    bcs !rts+
+    ldy #NUM_CEB-1          // ledig plats
+!find:
+    lda CEB_ON,y
+    beq !free+
+    dey
+    bpl !find-
+!rts:
+    rts
+!free:
+    lda #1
+    sta CEB_ON,y
+    lda M_XLO,x
+    sta CEB_X,y
+    lda M_Y,x
+    clc
+    adc #6
+    sta CEB_Y,y
+    lda #SFX_BLIP
+    jmp playSfx
+
+// Monsterskotten: 3 pixlar åt vänster per bildruta, styr lite mot
+// skeppet (en pixel var 4:e bildruta), borta mot berget
+cebUpdate:
+    ldx #NUM_CEB-1
+!loop:
+    lda CEB_ON,x
+    beq !next+
+    lda CEB_X,x
+    sec
+    sbc #3
+    sta CEB_X,x
+    bcc !off+
+    cmp #8
+    bcc !off+
+    lda frameCount          // var 4:e bildruta en pixel mot skeppets mitt
+    and #3
+    bne !+
+    lda py
+    clc
+    adc #10
+    cmp CEB_Y,x
+    beq !+
+    bcc !up+
+    inc CEB_Y,x
+    bne !+
+!up:
+    dec CEB_Y,x
+!:  lda CEB_Y,x
+    cmp #PLAY_Y0
+    bcc !off+
+    cmp #PLAY_Y1
+    bcs !off+
+    lda CEB_X,x             // träffar skottet berget?
+    clc
+    adc #4
+    sta cxLo
+    lda #0
+    sta cxHi
+    jsr colAt
+    lda CEB_Y,x
+    cmp RING_CEILY,y
+    bcc !off+
+    clc
+    adc #2
+    cmp RING_FLOORY,y
+    bcc !next+
+!off:
+    lda #0
+    sta CEB_ON,x
+!next:
+    dex
+    bpl !loop-
+    rts
 
 // Hoppare: studsar fram längs marken. M_VY = hastighet*4, M_TIMER = paus
 hopperMove:
@@ -712,6 +815,31 @@ collisions:
 !pnext:
     dex
     bpl !ploop-
+    lda invuln              // monsterskotten mot spelaren
+    bne !done+
+    ldx #NUM_CEB-1
+!eloop:
+    lda CEB_ON,x
+    beq !enext+
+    lda CEB_X,x             // skottet: 8x3 pixlar
+    sta ovL
+    lda #0
+    sta ovL+1
+    lda CEB_Y,x
+    sta ovLY
+    lda #7
+    sta ovW
+    lda #2
+    sta ovWY
+    jsr playerBoxB
+    jsr overlap
+    bcc !enext+
+    lda #0
+    sta CEB_ON,x
+    jmp killPlayer
+!enext:
+    dex
+    bpl !eloop-
 !done:
     rts
 
@@ -1021,6 +1149,26 @@ buildSprites:
     inx
     cpx #NUM_MON
     bne !loop-
+
+    // ---- monsterskotten
+    ldx #NUM_CEB-1
+!loop:
+    lda CEB_ON,x
+    beq !next+
+    lda CEB_X,x
+    sta vsTX
+    lda #0
+    sta vsTXH
+    lda CEB_Y,x
+    sta vsTY
+    lda #SPR_TD_EBULLET
+    sta vsTP
+    lda #COL_WHITE
+    sta vsTC
+    jsr vsPush
+!next:
+    dex
+    bpl !loop-
     jmp muxPrepare
 
 // pushShip: skeppet vid vsTX/vsTXH/vsTY, A = bild för kroppen.

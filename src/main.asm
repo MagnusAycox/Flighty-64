@@ -523,6 +523,9 @@ beginCave:
     sta fireCool
     sta B_ON
     sta B_ON+1
+    sta CEB_ON
+    sta CEB_ON+1
+    sta CEB_ON+2
     ldx #NUM_MON-1
 !loop:
     sta M_TYPE,x

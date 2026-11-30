@@ -503,6 +503,56 @@ def test_ship_waits():
     print("rymdskeppet väntar vid x=%d tills gubben kliver in" % xs[-1])
 
 
+def test_floater_shoots(shots=None):
+    """Flygfasen, våg 3-4: svävarna skjuter mot skeppet (inte i våg 1-2)."""
+    c = emu.load(PRG, SYM)
+    for _ in range(20):
+        c.run_frame()
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for _ in range(3):
+        c.run_frame()
+    for _ in range(4):
+        press(c, KEY_F1)
+    c.ram[addr(c, 'phase')] = 2
+    c.ram[addr(c, 'scrollSpeed')] = 2
+    c.ram[addr(c, 'level')] = 6             # tätare skott
+
+    def run(wave, frames):
+        c.ram[addr(c, 'wave')] = wave
+        c.ram[addr(c, 'py')] = 120              # mitt i grottan, inte mot golvet
+        shots_seen, killed = 0, False
+        for f in range(frames):
+            for i in range(8):                  # en svävare framför skeppet
+                c.ram[addr(c, 'M_TYPE') + i] = 0
+            for name, val in (('M_TYPE', 5), ('M_XLO', 200), ('M_XHI', 0), ('M_SPEED', 0),
+                              ('M_BASEY', 30), ('M_TIMER', peek(c, 'py')), ('M_PHASE', 0)):
+                c.ram[addr(c, name)] = val
+            c.ram[addr(c, 'spawnTimer')] = 200
+            c.ram[addr(c, 'wave')] = wave
+            c.ram[addr(c, 'lives')] = 3
+            c.ram[addr(c, 'invuln')] = 0
+            near = any(peek(c, 'CEB_ON', k) and peek(c, 'CEB_X', k) < peek(c, 'px') + 40
+                       for k in range(3))
+            c.run_frame()
+            shots_seen += sum(peek(c, 'CEB_ON', k) for k in range(3))
+            if peek(c, 'pState'):
+                killed = near                   # dog av ett skott (inte av berget)
+                if shots and wave == 2:
+                    c.render(os.path.join(shots, 'svavare_skjuter.png'))
+                break
+        return shots_seen, killed
+
+    seen, killed = run(1, 150)
+    assert seen == 0, "svävarna ska inte skjuta i våg 2"
+    c.ram[addr(c, 'pState')] = 0
+    seen, killed = run(2, 150)
+    assert seen > 0, "svävarna skjuter inte i våg 3"
+    assert killed, "svävarens skott träffar inte skeppet"
+    print("svävarna skjuter mot skeppet i flygfasens våg 3-4")
+
+
 def test_mega(shots=None):
     """F5 i flygfasen: skott rakt fram blir mega-missiler (en sprite, 8
     bilder) som går igenom monster. Snett upp/ned är vanliga skott."""
@@ -577,6 +627,7 @@ def main():
     test_extra_life()
     test_keys()
     test_ship_waits()
+    test_floater_shoots(shots)
     test_mega(shots)
     if '--level3' in sys.argv:
         test_level3(shots)

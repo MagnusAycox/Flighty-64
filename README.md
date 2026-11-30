@@ -120,8 +120,11 @@ du springer in i skeppet för att kliva ombord (+100 poäng).
 |-----|--------------------------------------------------------------|
 | 1   | Flygande fladdermöss (lila)                                  |
 | 2   | Fladdermöss + gående på marken                               |
-| 3   | Sökminor (röda) som glider mot skeppets höjd + svävare       |
-| 4   | Alla sorter blandat, även hoppare                            |
+| 3   | Sökminor (röda) som glider mot skeppets höjd + svävare. **Svävarna skjuter** mot skeppet |
+| 4   | Alla sorter blandat, även hoppare. Svävarna skjuter          |
+
+Svävarnas skott flyger åt vänster och styr långsamt mot skeppets höjd, så
+de går att flyga undan. De skjuter oftare på senare nivåer.
 
 ### Landning och nästa nivå
 

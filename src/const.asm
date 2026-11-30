@@ -402,6 +402,10 @@
 .const B_DY        = $c14a
 .const B_MEGA      = $c14c        // 1 = mega-missil (F5, flygfasen, rakt fram)
 .const M_VY        = $c160        // hoppande monster: hastighet (px*4)
+.const NUM_CEB     = 3            // monsterskott i grottan (svävarna i flygfasen)
+.const CEB_ON      = $c168
+.const CEB_X       = $c16b
+.const CEB_Y       = $c16e
 
 .const TD_META     = $c1c0        // 20 byte: blockraden som genereras
 .const MAP_RING    = $c200        // 64 rader x 40 tecken: banan (ringbuffert)
