@@ -360,6 +360,7 @@ def run_level3(a, g, mon, frame, snap, joy):
         frame()
 
     g.poke('phase', 2)
+    g.poke('scrollSpeed', 2)
     g.poke('wave', 3)
     g.poke('waveCol', 159)
     for f in range(800):

@@ -76,10 +76,13 @@ def bot(c, f):
             _, fy = column(c, px + dx)
             if fy < feet or fy == 255:
                 j |= 1
-        if px < 70:
-            j |= 8
-        if px > 100:
-            j |= 4
+        if phase == 1 and peek(c, 'scrollSpeed') == 0:
+            j |= 8              # skeppet väntar: spring fram till det
+        else:
+            if px < 70:
+                j |= 8
+            if px > 100:
+                j |= 4
     else:
         c1, f1 = column(c, px + 40)
         c2, f2 = column(c, px + 12)
@@ -248,6 +251,7 @@ def test_level3(shots=None):
     assert peek(c, 'level') == 2 and peek(c, 'tdOn') == 0, "nivå 2 startade inte"
     # hoppa till slutet av flygfasen på nivå 2
     c.ram[addr(c, 'phase')] = 2
+    c.ram[addr(c, 'scrollSpeed')] = 2
     c.ram[addr(c, 'wave')] = 3
     c.ram[addr(c, 'waveCol')] = 159
     for f in range(600):
@@ -513,6 +517,7 @@ def test_mega(shots=None):
     for _ in range(4):                      # F1 x 4: rymdskeppet
         press(c, KEY_F1)
     c.ram[addr(c, 'phase')] = 2             # PH_FLY: sitt i skeppet
+    c.ram[addr(c, 'scrollSpeed')] = 2
     for _ in range(60):
         c.ram[addr(c, 'invuln')] = 100
         c.run_frame()
