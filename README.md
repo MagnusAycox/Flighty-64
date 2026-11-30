@@ -281,7 +281,7 @@ src/
   logo.asm        Startskärmens logo med studsande svensk flagga
   topdown.asm     Nivå 3: banan ovanifrån, fallskärmshoppet, vertikal scroll
   tdobjects.asm   Nivå 3: soldater, skott, granater, lådor, taggtråd och porten
-  mux.asm         Nivå 3: sprite-multiplexer (upp till 16 sprites)
+  mux.asm         Sprite-multiplexer (upp till 16 sprites, grottan och nivå 3)
   highscore.asm   Topplistan och namninmatning
   gfx_const.asm   (genererad) spritepekare, teckenkoder, kollisionsboxar
   gfx_data.asm    (genererad) tecken- och spritedata
@@ -405,20 +405,23 @@ avbrottsvektorer på `$fffa-$ffff`.
   plockas upp eller porten skadas skrivs nya block både i ringbufferten och
   i de två skärmbuffertarna.
 
-### Nivå 3: sprite-multiplexer
+### Sprite-multiplexer
 
-Spelaren, 5 soldater, 4 fiendeskott, spelarens skott, två granater med
-skuggor och explosioner blir fler än åtta sprites. Varje bildruta läggs alla
-i en lista med "virtuella" sprites (högst 16):
+På nivå 3 blir spelaren, 5 soldater, 4 fiendeskott, spelarens skott, två
+granater med skuggor och explosioner fler än åtta sprites, och i grottan tar
+rymdskeppet två. Varje bildruta läggs alla i en lista med "virtuella"
+sprites (högst 16):
 
 * Listan sorteras uppifrån och ned (insättningssortering, oftast redan nästan
   sorterad).
 * De åtta översta skrivs till VIC i vblank som vanligt.
-* Nummer 9 och uppåt återanvänder hårdvarusprite *n* & 7. Ett raster-avbrott
-  på linjen efter att den förra spriten i samma hårdvarusprite har ritats
-  klart skriver om x, y, pekare (i båda skärmbuffertarna), färg, multicolor-
-  och x-bit. Ligger spriten närmare än 24 linjer under den förra visas den
-  inte den bildrutan.
+* Därefter får varje sprite den lägsta hårdvarusprite som är ledig igen
+  (minst 24 linjer under den förra i samma hårdvarusprite). Ett
+  raster-avbrott på linjen efter att den förra spriten har ritats klart
+  skriver om x, y, pekare (i båda skärmbuffertarna), färg, multicolor- och
+  x-bit. Finns ingen ledig visas spriten inte den bildrutan.
+* En sprite som läggs in före en annan med samma y får alltid lägre nummer
+  och ritas därför ovanpå. Så hamnar skeppets hires-detaljer över kroppen.
 * Schemat byggs i huvudloopen och kopieras i vblank till tabellerna som
   avbrotten läser, så att avbrotten aldrig ser ett halvfärdigt schema.
 
@@ -492,8 +495,20 @@ bildruta, så varje omgång blir olika beroende på när man trycker fire.
 
 ### Sprites
 
-| Sprite | Användning                     |
-|--------|--------------------------------|
+Alla sprites (i grottan och på nivå 3) fördelas av multiplexern, se
+[Sprite-multiplexer](#sprite-multiplexer). I grottan är allt multicolor
+med de delade färgerna vit och ljusröd, utom rymdskeppets detaljer:
+skeppet är en multicolor-sprite (cyan kropp, vit cockpit, ljusröd rand och
+låga) med en svart hires-sprite ovanpå med panellinjer, cockpitens ram och
+nitar.
+
+På nivå 3 är de delade färgerna svart och ljusröd i stället: figurerna ritas
+snett uppifrån med svart kontur, gevär och kängor, hud i ljusrött och
+uniformen i spritens egen färg (spelaren cyan, soldaterna bruna). Skottet och
+explosionen har egna versioner där. Hindren känns av vid fötterna, så
+huvudet kan gå in framför ett träd eller en sandsäck som står bakom.
+
+--------|--------------------------------|
 | 0      | Gubben / rymdskeppet (startskärmen: flaggans lodräta balk) |
 | 1-2    | Spelarens skott                |
 | 3-7    | Monster (max 5), rymdskeppet på marken, explosioner |
