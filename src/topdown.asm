@@ -9,9 +9,9 @@
 //    dubbelbuffring precis som grottan, fast med rader i stället för
 //    kolumner.
 //  * HUD-raden står still: rasteravbrottet sätter spelplanens $d011
-//    först på linje 63 (64 när finscrollen är 7, så att yscroll aldrig
-//    matchar linjen den skrivs på). Spelplanen visas i 24-radsläge så
-//    att den halva rad som scrollar in längst ned döljs av ramen.
+//    först efter HUD:en (se tdRasterTop), så att skärmrad 2 börjar på
+//    linje TD_TOP_LINE+tdFine. Spelplanen visas i 24-radsläge så att den
+//    halva rad som scrollar in längst ned döljs av ramen.
 //  * Nivån börjar med ett fallskärmshopp: fallskärmen är fyra vita
 //    hires-sprites och gubben i selen tre hires-sprites (en färg var)
 //    på samma koordinater.
@@ -47,22 +47,43 @@ tdShotYO: .byte 256-6, 8,     8, 256-2, 256-2
 
 // -------------------------------------------------------------------
 // Rasteravbrottet (anropas från irqTop på linje 61): spelplanens $d011
+//
+// Skärmrad 2 ska börja på linje TD_TOP_LINE+tdFine (67-74), dvs. med
+// yscroll = (3+tdFine)&7. HUD:ens rad 1 (yscroll 3) går från linje 59
+// till 66. En badline innan rad 1 är klar läser om rad 1 i stället för
+// rad 2 och flyttar ned hela spelplanen 8 pixlar - därför får yscroll
+// aldrig matcha någon linje från 63 till den där rad 2 ska börja:
+//   tdFine 0-3 (yscroll 3-6): skrivs direkt på linje 63
+//   tdFine 4-7 (yscroll 7,0,1,2): först yscroll 4 på linje 63 (matchar
+//   inte 63-67), sedan rätt yscroll på linje 64-67, efter den linje som
+//   det rätta värdet annars hade matchat.
+// nextD011 = $10 + tdFine.
 // -------------------------------------------------------------------
 tdRasterTop:
-    ldx #63
     lda nextD011
     and #7
-    cmp #7
-    bne !+
-    inx                     // yscroll 7 matchar linje 63: vänta en linje
-!:  lda #COL_GREEN          // spelplanens bakgrund (gräs)
+    tay                     // Y = tdFine
+    ldx #63
+    lda #COL_GREEN          // spelplanens bakgrund (gräs)
 !wait:
     cpx $d012
     bne !wait-
     sta $d021               // i vänsterkanten, innan bilden ritas
-    lda nextD011
+    lda tdD011First,y
+    sta $d011
+    ldx tdD011Line,y
+!wait:
+    cpx $d012
+    bne !wait-
+    lda tdD011Final,y
     sta $d011
     rts
+
+//              tdFine:   0    1    2    3    4    5    6    7
+tdD011First:    .byte   $13, $14, $15, $16, $14, $14, $14, $14
+tdD011Line:     .byte    63,  63,  63,  63,  64,  65,  66,  67
+tdD011Final:    .byte   $13, $14, $15, $16, $17, $10, $11, $12
+// (tabellerna förutsätter TD_TOP_LINE = 67; smoke_test kontrollerar det)
 
 // -------------------------------------------------------------------
 // Starta nivå 3 (anropas från startLevel eller från flygfasens slut)
@@ -1008,6 +1029,18 @@ tdBullets:
     cmp #TD_TOP_LINE-8
     bcc !off+
     cmp #240
+    bcs !off+
+    lda B_XLO,x             // skottets mitt (8x4) mot tegel
+    clc
+    adc #4
+    sta cxLo
+    lda B_XHI,x
+    adc #0
+    sta cxHi
+    lda B_Y,x
+    clc
+    adc #2
+    jsr tdShotBlocked
     bcc !next+
 !off:
     lda #0
@@ -1015,6 +1048,23 @@ tdBullets:
 !next:
     dex
     bpl !loop-
+    rts
+
+// -------------------------------------------------------------------
+// tdShotBlocked: skott vid sprite-x cxLo/cxHi, A = sprite-y. C=1 om det
+// träffar sandsäckar, muren eller porten. Granater kastas i en båge och
+// flyger över, men skott går inte igenom. Bevarar X.
+// -------------------------------------------------------------------
+tdShotBlocked:
+    jsr tdCharAt
+    cmp #TD_SHOTSTOP_FIRST
+    bcc !no+
+    cmp #TD_SHOTSTOP_END
+    bcs !no+
+    sec                     // C=1: stoppat
+    rts
+!no:
+    clc
     rts
 
 // -------------------------------------------------------------------

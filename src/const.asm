@@ -152,10 +152,13 @@
 // -------------------------------------------------------------------
 // Nivå 3: banan ovanifrån (topdown.asm)
 // -------------------------------------------------------------------
-.const TD_TOP_LINE  = 64          // rasterlinjen där rad 2 börjar när tdFine = 0
+.const TD_TOP_LINE  = 67          // rasterlinjen där rad 2 börjar när tdFine = 0
+                                  // (HUD:ens rad 1 slutar på linje 66, se tdRasterTop)
 .const TD_D016      = $18         // 40 kolumner, multicolor, ingen sidscroll
 .const TD_CR        = 8 + COL_BLACK   // färg-RAM: multicolor, svart
 .const TD_SCROLL_Y  = 120         // högre upp än så scrollar banan i stället
+.const TD_SHOTSTOP_FIRST = 196    // skott stannar mot sandsäckar, muren och porten
+.const TD_SHOTSTOP_END   = 240    // (tecken 196-239; träd och taggtråd släpper förbi)
 .const TD_MIN_X     = 24
 .const TD_MAX_X     = 320
 .const TD_MAX_Y     = 222

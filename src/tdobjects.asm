@@ -629,6 +629,18 @@ tdEnemyBullets:
     adc EB_DY,x
     sta EB_Y,x
     cmp #244
+    bcs !off+
+    lda EB_XL,x             // skottets mitt (8x3) mot tegel
+    clc
+    adc #4
+    sta cxLo
+    lda EB_XH,x
+    adc #0
+    sta cxHi
+    lda EB_Y,x
+    clc
+    adc #1
+    jsr tdShotBlocked
     bcc !next+
 !off:
     lda #0

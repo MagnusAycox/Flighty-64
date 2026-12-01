@@ -113,11 +113,16 @@ class TdView:
         self.gren = get('tdGren', 1)[0]
         self.gate_y = get('tdGateY', 1)[0]
         self.pg_on = get('pgOn', 1)[0]
+        # skjuta: kan ett skott gå i väg nu, och var står soldaterna?
+        self.can_fire = get('fireCool', 1)[0] == 0 and 0 in get('B_ON', 2)
+        n = TD_NUM_E
+        types, xl, xh, ys = (get(k, n) for k in ('E_TYPE', 'E_XL', 'E_XH', 'E_Y'))
+        self.soldiers = [(xl[i] + 256 * xh[i], ys[i]) for i in range(n) if types[i] == 1]
 
     def char_at(self, x, y):
         """Samma uträkning som tdCharAt i topdown.asm."""
         line = y + 1
-        top = 64 + self.fine
+        top = TD_TOP_LINE + self.fine
         row = self.wrow + 1 if line < top else self.wrow - ((line - top) >> 3)
         col = max(0, min(39, (x - 24) >> 3))
         return self.ring[(row & 63) * 40 + col]
@@ -129,8 +134,66 @@ class TdView:
     def crate(self, x, y):
         return 108 <= self.char_at(x + 11, y + 15) < 112   # som tdCrateCheck
 
+    def shot_stop(self, x, y):
+        """Som tdShotBlocked: sandsäckar, muren och porten stoppar skott."""
+        return 196 <= self.char_at(x, y) < 240
+
 
 TD_BOX = ((6, 10), (17, 10), (6, 19), (17, 19))   # samma hörn som tdBlocked
+TD_TOP_LINE = 67    # som i const.asm (tdRasterTop:s tabeller förutsätter 67)
+TD_NUM_E = 5        # NUM_E i tdobjects.asm
+
+
+def td_aim(v):
+    """Riktningen (joystickbitar) som träffar närmaste soldat, eller 0.
+    Samma startpunkter och fart som tdFire (tdShotXO/YO/DX/DY), och
+    soldatens mitt i träffboxen från tdEnemyBox (x+5..19, y+2..18).
+    Skottens mitt räknas som (x+4, y+2) (skottet är 8x4)."""
+    best = None
+    for ex, ey in v.soldiers:
+        cx, cy = ex + 12, ey + 10                   # soldatens mitt
+        rx, ry = cx - v.px, cy - v.py               # relativt gubbens sprite
+        if ry < -4 and abs(rx - 12) < 9:            # upp: skottet går längs x = px+12
+            d = 1
+        elif abs(ry - 10) < 8 and rx < 0:           # vänster: längs y = py+10
+            d = 4
+        elif abs(ry - 10) < 8 and rx > 16:          # höger: skottet börjar vid px+16
+            d = 8
+        elif ry < -4 and rx < 0 and abs((rx - ry) - 6) < 9:    # upp-vänster: x-y = px+6-py
+            d = 5
+        elif ry < -4 and rx > 12 and abs((rx + ry) - 18) < 9:  # upp-höger: x+y = px+18+py
+            d = 9
+        else:
+            continue
+        if not _td_shot_reaches(v, d, cx, cy):
+            continue                                # tegel i vägen
+        dist = abs(rx) + abs(ry)
+        if best is None or dist < best[0]:
+            best = (dist, d)
+    return best[1] if best else 0
+
+
+# skottens mitt när de skjuts (relativt gubbens sprite) och fart per bildruta,
+# från tdShotXO/YO/DX/DY i topdown.asm (+4, +2 till skottets mitt)
+_TD_SHOT = {1: (12, -4, 0, -6), 4: (4, 10, -6, 0), 8: (20, 10, 6, 0),
+            5: (6, 0, -4, -4), 9: (18, 0, 4, -4)}
+
+
+def _td_shot_reaches(v, d, cx, cy):
+    """Följer skottet bildruta för bildruta som tdBullets och tdCollide:
+    flytta, stanna mot tegel, träffa soldaten (boxarna överlappar)."""
+    x0, y0, dx, dy = _TD_SHOT[d]
+    x, y = v.px + x0, v.py + y0
+    for _ in range(60):
+        x += dx
+        y += dy
+        if y < TD_TOP_LINE - 6 or not 0 < x < 350:
+            return False
+        if v.shot_stop(x, y):
+            return False
+        if abs(x - cx) < 11 and abs(y - cy) < 10:
+            return True
+    return False
 
 
 _td_plan = {'path': [], 'key': None, 'idle': 0}
@@ -143,7 +206,10 @@ def td_bot(v, f):
     granat (fire + ned) når fram, eller en låda med granater."""
     if v.state not in (2, 3):
         return 0
-    j = 16 if f % 10 < 2 else 0
+    aim = td_aim(v) if v.can_fire else 0
+    if aim:
+        return aim | 16         # en soldat i skottlinjen: skjut åt det hållet
+    j = 0
     plan = _td_plan
 
     def free(x, y):
@@ -240,6 +306,7 @@ def emu_reader(c):
 def test_level3(shots=None):
     """Nivå 3: övergången från nivå 2, hoppet, vågorna och nivå 4."""
     c = emu.load(PRG, SYM)
+    assert addr(c, 'TD_TOP_LINE') == TD_TOP_LINE, "TD_TOP_LINE har ändrats: se tdRasterTop"
     for _ in range(20):
         c.run_frame()
     c.ram[addr(c, 'debugLevel')] = 2
