@@ -297,6 +297,7 @@ tools/
   smoke_test.py   Automatiskt test: meny -> nivå 1 (alla vågor) -> nivå 2 -> game over -> topplista,
                   sedan nivå 3 (hopp, multiplexer, alla vågor, porten, nivå 4). --level3 kör bara nivå 3
   vice_test.py    Samma genomspelning i riktiga VICE via den binära monitorn
+  vice_video.py   Botarna spelar i VICE och skriptet spelar in en video (MP4) med bild och ljud
   get_openroms.sh Hämtar fria C64-ROM:ar (MEGA65 Open ROMs) för VICE-testet
   sid2asm.py      Gör om en SID-fil till src/music_data.asm
 music/
@@ -569,6 +570,29 @@ fria (LGPL-3). Spelet stänger av KERNAL och BASIC direkt, så det enda som
 märks är att typsnittet (även logons bokstäver) ser lite annorlunda ut. Har
 du en vanlig VICE-installation med originalens ROM:ar kan du peka på dem i
 stället (se hjälptexten i skriptet).
+
+### Spela in en video
+
+`tools/vice_video.py` låter botarna spela i VICE och spelar in en video med
+bild och ljud: menyn, nivå 1, en stund av nivå 2, hoppet till nivå 3 (banan
+ovanifrån) och början av nivå 4. Liven fylls på hela tiden. Spelet körs i
+normal fart med ljud, så man ser och hör det medan det spelas in.
+
+* Bilden hämtas ur VIC-II:s bildbuffert en gång per bildruta via den binära
+  monitorn (VICE kan bara starta sin egen videoinspelning från menyn).
+* Ljudet spelas in av VICE självt (`-soundrecdev wav`) och läggs på i
+  efterhand. Det hamnar i takt med bilden inom en bildruta.
+* `readJoy` patchas i RAM så att joysticken läses från en byte som skriptet
+  skriver i, i stället för från `$dc00`.
+
+```powershell
+python tools/vice_video.py --vice C:/GTK3VICE-3.10-win64/bin/x64sc.exe
+# blir build/video/flighty64.mp4 (1152x816, 3 gånger förstorat)
+```
+
+Kräver VICE 3.5 eller senare, ffmpeg och Pillow. Hur länge varje del pågår
+ställs in med `--menu-sec`, `--cave-sec`, `--level2-sec`, `--level3-sec` och
+`--level4-sec`.
 
 ## Begränsningar
 
