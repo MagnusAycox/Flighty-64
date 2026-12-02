@@ -4,31 +4,38 @@
 
 // Tabeller per objekttyp (index = T_xxx):
 //   0 -, 1 gående, 2 fladdermus, 3 skepp, 4 explosion,
-//   5 svävare, 6 hoppare, 7 sökmina
+//   5 svävare, 6 hoppare, 7 sökmina, 8 balk (obstacles.asm)
 // Kollisionsboxar (lite krympta). boxW/boxH = bredd-1 / höjd-1
 boxL:   .byte 0, BOX_WALK_L+2, BOX_BAT_L+2, BOX_SHIP_L, 0
-        .byte BOX_FLOAT_L+2, BOX_HOP_L+2, BOX_SEEK_L+2
+        .byte BOX_FLOAT_L+2, BOX_HOP_L+2, BOX_SEEK_L+2, 1
 boxW:   .byte 0, BOX_WALK_R-BOX_WALK_L-4, BOX_BAT_R-BOX_BAT_L-4, BOX_SHIP_R-BOX_SHIP_L, 0
         .byte BOX_FLOAT_R-BOX_FLOAT_L-4, BOX_HOP_R-BOX_HOP_L-4, BOX_SEEK_R-BOX_SEEK_L-4
+        .byte 48-1-2                    // balken: två sprites, 48 pixlar
 boxT:   .byte 0, BOX_WALK_T+1, BOX_BAT_T+1, BOX_SHIP_T, 0
-        .byte BOX_FLOAT_T+1, BOX_HOP_T+1, BOX_SEEK_T+1
+        .byte BOX_FLOAT_T+1, BOX_HOP_T+1, BOX_SEEK_T+1, BOX_BAR_T
 boxH:   .byte 0, BOX_WALK_B-BOX_WALK_T-1, BOX_BAT_B-BOX_BAT_T-1, BOX_SHIP_B-BOX_SHIP_T, 0
         .byte BOX_FLOAT_B-BOX_FLOAT_T-2, BOX_HOP_B-BOX_HOP_T-1, BOX_SEEK_B-BOX_SEEK_T-2
+        .byte BOX_BAR_B-BOX_BAR_T
 monColor:   .byte 0, COL_LIGHT_GREEN, COL_PURPLE, COL_LIGHT_GREY, COL_YELLOW
-            .byte COL_LIGHT_BLUE, COL_ORANGE, COL_RED
-monPoints:  .byte 0, $20, $40, 0, 0, $30, $30, $50
+            .byte COL_LIGHT_BLUE, COL_ORANGE, COL_RED, COL_YELLOW
+monPoints:  .byte 0, $20, $40, 0, 0, $30, $30, $50, 0
 monSprite:  .byte 0, SPR_WALK0, SPR_BAT0, SPR_SHIP0, SPR_BOOM0
-            .byte SPR_FLOAT0, SPR_HOP0, SPR_SEEK0
-monHostile: .byte 0, 1, 1, 0, 0, 1, 1, 1
+            .byte SPR_FLOAT0, SPR_HOP0, SPR_SEEK0, SPR_BAR_L
+// Fientliga monster kan skjutas och dödar skeppet. Balken dödar också,
+// men går inte att skjuta och räknas inte bland monstren (se collisions).
+monHostile: .byte 0, 1, 1, 0, 0, 1, 1, 1, 0
 
 // Rörelserutin per typ (adress-1 för rts-hopp)
 moveTab:    .word noMove-1, walkerMove-1, flyerMove-1, shipMove-1
             .word noMove-1, floaterMove-1, hopperMove-1, seekerMove-1
+            .word barMove-1
 // Startrutin per typ
 spawnTab:   .word noMove-1, spawnWalker-1, spawnFlyer-1, noMove-1
             .word noMove-1, spawnFloater-1, spawnHopper-1, spawnSeeker-1
+            .word noMove-1                  // balken startas av generatorn
 
-// Vilka monster som kommer i varje våg (4 vågor x 4 val per fas)
+// Vilka monster som kommer i varje våg (4 val per våg; springfasen har
+// 4 vågor, flygfasen 6 - i våg 5 och 6 kommer även hinder)
 spawnTypes:
     // springfasen
     .byte T_WALKER,  T_WALKER,  T_WALKER,  T_WALKER     // våg 1: gående
@@ -40,6 +47,10 @@ spawnTypes:
     .byte T_FLYER,   T_FLYER,   T_WALKER,  T_WALKER     // våg 2: + gående
     .byte T_SEEKER,  T_SEEKER,  T_FLOATER, T_FLYER      // våg 3: sökminor
     .byte T_SEEKER,  T_FLYER,   T_HOPPER,  T_FLOATER    // våg 4: blandat
+    .byte T_FLYER,   T_FLYER,   T_FLYER,   T_FLYER      // våg 5: + propellrar
+    .byte T_FLYER,   T_SEEKER,  T_FLYER,   T_SEEKER     // våg 6: + propellrar och balkar
+    // (inga svävare i våg 5-6: deras skott tar mycket CPU-tid, och hindren
+    // är det svåra där)
 
 // -------------------------------------------------------------------
 // Skotten (kan gå åt alla håll: B_DX/B_DY)
@@ -92,6 +103,8 @@ bulletsUpdate:
     clc
     adc #3
     cmp RING_FLOORY,y
+    bcs !off+
+    jsr bulletHitsProp      // propellern stoppar skott
     bcc !next+
 !off:
     lda #0
@@ -135,6 +148,17 @@ updateMonster:
     lda M_XHI,x
     sbc #0
     sta M_XHI,x
+    lda M_TYPE,x            // balken: borta först när högra halvan är ute
+    cmp #T_BAR
+    bne !+
+    lda M_XLO,x
+    clc
+    adc #24
+    lda M_XHI,x
+    adc #0
+    bmi !remove+
+    bpl !inside+
+!:  lda M_XHI,x
     bmi !remove+
     bne !inside+
     lda M_XLO,x
@@ -488,7 +512,17 @@ seekerMove:
 
 // maxMon = min(NUM_MON, nivå + våg/2 + 1)
 setMaxMon:
-    lda wave
+    lda wave                // hinder-vågorna: lika många som nivån, högst 3
+    cmp #OB_WAVE            // (hindren är det svåra, och de tar CPU-tid)
+    bcc !+
+    lda level
+    cmp #OB_MAX_MON+1
+    bcc !set+
+    lda #OB_MAX_MON
+!set:
+    sta maxMon
+    rts
+!:  lda wave
     lsr
     sec
     adc level
@@ -552,10 +586,14 @@ spawnUpdate:
     asl
     asl
     sta tmp0
-    lda wave
+    lda wave                // våg 5-6 räknas som våg 4
+    cmp #NUM_WAVES
+    bcc !+
+    lda #NUM_WAVES-1
+!:  sta tmp1
     asl
     clc
-    adc wave
+    adc tmp1
     asl
     clc
     adc tmp0
@@ -763,6 +801,8 @@ collisions:
     ldx #NUM_MON-1
 !mloop:
     ldy M_TYPE,x
+    cpy #T_BAR
+    beq !bar+
     lda monHostile,y
     beq !mnext+
     jsr monsterBoxA
@@ -777,6 +817,17 @@ collisions:
     jsr killMonster
     jmp !bnext+
 !:  jsr killMonster
+    jmp !mnext+
+!bar:                       // balken: skottet stannar, balken är kvar
+    jsr monsterBoxA
+    ldy tmp5
+    jsr shotBoxB
+    jsr overlap
+    bcc !mnext+
+    ldy tmp5
+    lda #0
+    sta B_ON,y
+    jmp !bnext+
 !mnext:
     dex
     bpl !mloop-
@@ -786,15 +837,19 @@ collisions:
 
     // ---- spelaren mot monster och skeppet
     lda pState
-    bne !done+
+    bne !skip+
     lda phase
     cmp #PH_DOCK
-    beq !done+
-    ldx #NUM_MON-1
+    bne !+
+!skip:
+    jmp !done+
+!:  ldx #NUM_MON-1
 !ploop:
     lda M_TYPE,x
     cmp #T_SHIP
     beq !ptest+
+    cmp #T_BAR
+    beq !pbar+
     tay
     lda monHostile,y
     beq !pnext+
@@ -811,6 +866,14 @@ collisions:
     jmp boardShip
 !hit:
     jsr killMonster
+    jmp killPlayer
+!pbar:                      // balken: skeppet sprängs, balken är kvar
+    lda invuln
+    bne !pnext+
+    jsr monsterBoxA
+    jsr playerBoxB
+    jsr overlap
+    bcc !pnext+
     jmp killPlayer
 !pnext:
     dex
@@ -1122,6 +1185,10 @@ buildSprites:
     bne !+
     lda #SPR_SHIP0
     jsr pushShip
+    jmp !next+
+!:  cpy #T_BAR
+    bne !+
+    jsr pushBar
     jmp !next+
 !:  lda monColor,y
     sta vsTC

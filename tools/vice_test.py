@@ -361,7 +361,7 @@ def run_level3(a, g, mon, frame, snap, joy):
 
     g.poke('phase', 2)
     g.poke('scrollSpeed', 2)
-    g.poke('wave', 3)
+    g.poke('wave', g.addr('NUM_FLY_WAVES') - 1)   # sista vågen i flygfasen
     g.poke('waveCol', 159)
     for f in range(800):
         g.poke('lives', 3)

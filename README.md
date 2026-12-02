@@ -51,8 +51,9 @@ inskrivna resultatet visas i gult. Starta en omgång med **FIRE**.
 
 ### Nivåer och vågor
 
-Varje **nivå** består av en springfas och en flygfas. Varje fas har **4 vågor**
-som är ungefär 13 sekunder långa. I varje våg kommer en ny blandning av monster.
+Varje **nivå** består av en springfas och en flygfas. Springfasen har **4 vågor**
+och flygfasen **6 vågor** (de två sista med hinder), som var och en är ungefär
+13 sekunder lång. I varje våg kommer en ny blandning av monster.
 Vågens nummer visas en stund på översta raden och står sedan i HUD:en som
 `LV 01-2` (nivå 1, våg 2).
 
@@ -66,7 +67,8 @@ Vågens nummer visas en stund på översta raden och står sedan i HUD:en som
 | 4+   | 5       | 5       |
 
 Monstren kommer också tätare på senare vågor och nivåer, och från nivå 3 blir
-tunneln i flygfasen smalare.
+tunneln i flygfasen smalare. I flygfasens våg 5 och 6 (hindren) kan lika många
+monster vara ute som nivåns nummer, men högst 3.
 
 ### Fas 1: springa (ca 50 sekunder)
 
@@ -100,7 +102,7 @@ Svävarna håller sig en bit ovanför marken och guppar. De låga skjuter du
 rakt fram. De höga kan du gå under, men hoppar du in i dem dör du. Skjut dem
 uppåt eller snett uppåt medan du hoppar.
 
-### Fas 2: rymdskeppet (ca 50 sekunder)
+### Fas 2: rymdskeppet (ca 80 sekunder)
 
 Efter springfasen planar marken ut och ett **rymdskepp** står och väntar.
 Grottan stannar när skeppet har kommit in på skärmen, och står still tills
@@ -122,13 +124,27 @@ du springer in i skeppet för att kliva ombord (+100 poäng).
 | 2   | Fladdermöss + gående på marken                               |
 | 3   | Sökminor (röda) som glider mot skeppets höjd + svävare. **Svävarna skjuter** mot skeppet |
 | 4   | Alla sorter blandat, även hoppare. Svävarna skjuter          |
+| 5   | **Roterande propellrar** + fladdermöss                       |
+| 6   | Propellrar och **balkar som glider upp och ned** + fladdermöss och sökminor |
 
 Svävarnas skott flyger åt vänster och styr långsamt mot skeppets höjd, så
 de går att flyga undan. De skjuter oftare på senare nivåer.
 
+**Hindren i våg 5 och 6** går inte att skjuta sönder: skotten stannar mot dem
+och skeppet exploderar om det nuddar dem. Tunneln planar ut runt varje hinder.
+
+* **Propellern** står mitt i en tunnel som är 8 rader hög och har ett blad
+  rakt genom navet, så det finns inte plats att smita förbi ovanför eller
+  under. Vänta in läget och flyg igenom när bladet är på väg bort från dig.
+  Joystick vänster håller skeppet stilla mot grottan medan du väntar. I våg 5
+  tar ett halvt varv 2,6 sekunder, i våg 6 1,3 sekunder.
+* **Balken** (gul och röd, 48 pixlar bred) glider upp och ned mellan tak och
+  golv i en 11 rader hög tunnel. Flyg förbi på den sida den är på väg bort
+  från. Från nivå 4 glider den dubbelt så fort.
+
 ### Landning och nästa nivå
 
-Efter flygfasens fjärde våg visas "PREPARE TO LAND". Under tiden marken
+Efter flygfasens sjätte våg visas "PREPARE TO LAND". Under tiden marken
 planar ut kan du flyga fritt utan att krocka med grottan. Sedan landar
 autopiloten skeppet, du kliver ut och nästa nivå börjar.
 
@@ -286,10 +302,13 @@ src/
   tdobjects.asm   Nivå 3: soldater, skott, granater, lådor, taggtråd och porten
   mux.asm         Sprite-multiplexer (upp till 16 sprites, grottan och nivå 3)
   highscore.asm   Topplistan och namninmatning
+  obstacles.asm   Flygfasens hinder: roterande propellrar och glidande balkar
+  propeller_data.asm (genererad) propellerns blad per vinkel och pixelrad
   gfx_const.asm   (genererad) spritepekare, teckenkoder, kollisionsboxar
   gfx_data.asm    (genererad) tecken- och spritedata
 tools/
   make_gfx.py     Ritar om grafiken från ASCII-konst -> gfx_*.asm
+  make_propeller.py Räknar fram propellern -> propeller_data.asm (--sim: hur svår den är)
   gfx_level3.py   Grafiken för nivå 3 (delas av make_gfx.py och mockup-skriptet)
   mockup_level3.py Mockups av nivå 3 -> docs/niva3/
   ka_subset.py    Liten assembler för den KickAss-syntax spelet använder (test)
@@ -479,6 +498,39 @@ kollisioner mot berget bara är en tabelluppslagning.
 * **Landningen** (före och efter flygfasen): marken planar ut till en jämn yta.
 * **Flygfasen:** generatorn väljer nya mål för tak och golv och glider mot dem
   ett steg varannan kolumn. Det ger en slingrande tunnel som är 7-11 rader hög.
+* **Hindren** (flygfasens våg 5-6, `obstacles.asm`): generatorn sätter målen
+  till hindrets form (8 rader för propellern, 11 för balken), väntar tills
+  tunneln är där, låter den vara plan 3 kolumner, lägger hindret (6 kolumner)
+  och sedan 4 plana kolumner till. Mellan två hinder går det minst 36
+  kolumner, så två propellrar syns aldrig samtidigt.
+
+### Propellern
+
+* Propellern är ett block av 6x6 multicolor-tecken (48x48 pixlar). Tecknen
+  lånas från logon (128-163), som byggs om när menyn visas.
+* Kolumnerna i grottans ringbuffert har en byte till (`RING_PROP`) som säger
+  vilken av blockets kolumner som ligger där. `drawRingColumn` ritar in
+  blockets tecken ovanpå grottan, så propellern följer med grovscrollen och
+  finscrollen precis som berget.
+* Bladet smalnar av från navet ut mot spetsarna. Formen är konvex, så varje
+  pixelrad är en enda horisontell bit. `tools/make_propeller.py` räknar ut
+  start och slut för varje rad i 32 vinklar på ett halvt varv
+  (`propeller_data.asm`, 3 kB).
+* Propellern roterar genom att tecknens bilder byts. Att rita bladet ur
+  spannen tar ca 7000 cykler, för mycket mitt i spelet. Därför ritas alla
+  32 vinklar en gång när spelet startar, och de tecken som inte är tomma
+  (12 i snitt, högst 14) sparas som listor i RAM:et under KERNAL
+  (`$e000`, KERNAL är avslagen). Ett steg kopierar den nya vinkelns tecken
+  och suddar de 1-2 tecken som blev tomma, ca 2400 cykler.
+* Det görs direkt efter vblank, innan strålen når spelplanen, så bilden
+  aldrig rivs, och var 4:e bildruta i den lättaste bildrutan i
+  grovscrollens cykel (den som varken kopierar skärmen eller tar en ny
+  kolumn). I våg 6 går propellern två vinklar per steg. Uppmätt i VICE tar
+  huvudloopen som mest 252 av 312 rasterlinjer på nivå 5 med en propeller
+  på skärmen.
+* Krockar räknas mot bladet som det ser ut i just den vinkeln: för varje
+  pixelrad som skeppets (eller skottets) box täcker jämförs boxen med
+  radens bit.
 
 Slumptalen kommer från en 16-bitars Galois-LFSR. Menyn drar slumptal varje
 bildruta, så varje omgång blir olika beroende på när man trycker fire.
@@ -593,6 +645,10 @@ python tools/vice_video.py --vice C:/GTK3VICE-3.10-win64/bin/x64sc.exe
 Kräver VICE 3.5 eller senare, ffmpeg och Pillow. Hur länge varje del pågår
 ställs in med `--menu-sec`, `--cave-sec`, `--level2-sec`, `--level3-sec` och
 `--level4-sec`.
+`--obstacles` hoppar i stället direkt till flygfasens våg 5 och 6 på nivå 1
+(propellrarna och balkarna). Där planerar boten: den provar olika höjder och
+väntetider, följer bladet och balkarna några sekunder framåt och väljer en
+väg förbi.
 
 ## Begränsningar
 

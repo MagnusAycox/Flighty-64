@@ -402,6 +402,23 @@ SPRITES.append(("TD_BULLET", _by_name["BULLET"][0], [r.translate(_swap) for r in
 SPRITES.append(("TD_BOOM0", "center", L3.SPR['BOOM0']))
 SPRITES.append(("TD_BOOM1", "center", L3.SPR['BOOM1']))
 
+
+def _bar_rows():
+    """Balken i flygfasens våg 6: 48x6 pixlar (24 multicolor-pixlar) med
+    gula ('b', spritens färg) och ljusröda ('s') varningsränder och vita
+    kanter. Ritas som två sprites bredvid varandra (BAR_L och BAR_R)."""
+    w = 24
+    rows = ['.' + 'w' * (w - 2) + '.']
+    for y in range(4):
+        rows.append(''.join('w' if x in (0, w - 1) else ('s' if (x + y) // 2 % 2 else 'b')
+                            for x in range(w)))
+    rows.append('.' + 'b' * (w - 2) + '.')
+    return rows
+
+
+SPRITES.append(("BAR_L", "top", [r[:12] for r in _bar_rows()]))
+SPRITES.append(("BAR_R", "top", [r[12:] for r in _bar_rows()]))
+
 # Hires-sprites (24x21, '#' = spritens färg): fallskärmen (2x2 sprites) och
 # gubben i selen (tre lager med en färg var på samma koordinater).
 HIRES_SPRITES = [(name, L3.HIRES[name]) for name in (
@@ -444,6 +461,7 @@ BOXES = {
     "HOP": ["HOP0", "HOP1"],
     "SEEK": ["SEEK0", "SEEK1"],
     "TDPL": ["TD_PLAYER0", "TD_PLAYER1"],
+    "BAR": ["BAR_L"],                   # höjden; bredden är två sprites (48)
 }
 
 # ----------------------------------------------------------------- tecken

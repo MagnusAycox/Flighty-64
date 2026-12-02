@@ -52,6 +52,7 @@ start:
     sta IDLE_BYTE
 
     jsr copyCharRom
+    jsr propInit            // propellerns teckenlistor (lånar logons tecken)
     jsr buildLogoChars
     jsr copyGfx
     jsr initSid
@@ -117,6 +118,7 @@ menuLoop:
 gameLoop:
     jsr waitFrame
     jsr applyFrame          // sprites + scrollregister (i vblank)
+    jsr propUpdate          // propellern ritas om innan strålen når den
     jsr cheatKeys           // F1/F3/F5/F7 (se nedan)
     lda tdOn                // nivå 3 har en egen loop (topdown.asm)
     beq !+
@@ -531,6 +533,7 @@ beginCave:
     sta M_TYPE,x
     dex
     bpl !loop-
+    jsr obReset             // inga propellrar eller balkar
 
     lda #$ff
     sta sprMC
@@ -618,6 +621,8 @@ beginCave:
 #import "topdown.asm"
 #import "tdobjects.asm"
 #import "mux.asm"
+#import "propeller_data.asm"
+#import "obstacles.asm"
 
 // Grafikdata (genererad av tools/make_gfx.py)
 #import "gfx_data.asm"

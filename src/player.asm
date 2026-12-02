@@ -268,6 +268,8 @@ playerFly:
     adc #S_RIGHT
     jsr shipHitsWall
     bcs !crash+
+    jsr shipHitsProp        // propellerns blad (obstacles.asm)
+    bcs !crash+
 !safe:
     rts
 !crash:
@@ -486,6 +488,7 @@ boardShip:
     sta vyLo
     sta vyHi
     jsr setGenFly
+    jsr obReset             // inga hinder än (de kommer i våg 5-6)
     jsr setFlyColors
     lda #CAVE_CR_FLY
     jsr setCaveColors

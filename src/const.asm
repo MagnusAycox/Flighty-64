@@ -12,6 +12,7 @@
 //   $a000-$afff  Sprites (kopieras dit vid start)
 //   $bfff        "Tomgångsbyte" som VIC visar mellan rader (= 0)
 //   $c000-$cbff  Variabler/tabeller som inte behöver laddas
+//   $e000-$edff  Propellerns teckenlistor (RAM under KERNAL, byggs vid start)
 //
 // BASIC- och KERNAL-ROM slås av ($01 = $35), så hela zero page är vår.
 // ===================================================================
@@ -57,9 +58,13 @@
 .const PH_FLY      = 2            // vi flyger rymdskeppet
 .const PH_DOCK     = 3            // skeppet landar, nästa nivå börjar
 
-// Varje fas består av 4 vågor med olika sorters monster
+// Varje fas består av 4 vågor med olika sorters monster. Flygfasen har
+// två till: våg 5 med roterande propellrar, våg 6 med propellrar och
+// balkar som glider upp och ned (obstacles.asm).
 .const WAVE_LEN    = 160          // kolumner per våg (ca 13 sekunder)
 .const NUM_WAVES   = 4
+.const NUM_FLY_WAVES = 6
+.const OB_WAVE     = 4            // första vågen (räknat från 0) med hinder
 
 // Joystick-bitar (efter eor #$ff)
 .const JOY_UP    = $01
@@ -121,7 +126,8 @@
 .const T_FLOATER  = 5             // svävar en bit ovanför marken
 .const T_HOPPER   = 6             // hoppar fram längs marken
 .const T_SEEKER   = 7             // flygande mina som söker sig mot skeppet
-.const NUM_TYPES  = 8
+.const T_BAR      = 8             // balk som glider upp och ned (går inte att skjuta)
+.const NUM_TYPES  = 9
 
 // Skottriktningar (index i shotXXX-tabellerna)
 .const SHOT_RIGHT    = 0
@@ -419,3 +425,32 @@
 .const SFX_WAVE    = $c153
 .const SFX_PRIO    = $c154
 .const EXTRA_NEXT  = $c155        // 3 byte BCD: poäng för nästa extraliv
+
+// Hinder i flygfasen (obstacles.asm)
+.const obState     = $c171        // 0 inget, 1 tunneln planas ut, 2 hindret, 3 efter
+.const obCount     = $c172        // kolumner i nuvarande läge
+.const obCool      = $c173        // kolumner till nästa hinder
+.const obType      = $c174        // 0 propeller, 1 balk
+.const obNext      = $c175        // våg 6: växlar mellan propeller och balk
+.const obMark      = $c176        // RING_PROP för kolumnen som genereras
+.const obSaveX     = $c177
+.const propOn      = $c178        // 1 = en propeller finns (ritas och krockar)
+.const propRing    = $c179        // ringkolumnen där blocket börjar
+.const propTop     = $c17a        // blockets översta rad i grottan (0 = rad 2)
+.const propAngle   = $c17b        // 0-31: vinkel (halvt varv)
+.const propTimer   = $c17c        // bildrutor till nästa vinkel
+.const propStep    = $c17d        // vinklar per steg (1 eller 2)
+.const propLeftX   = $c17e        // 2 byte: blockets vänsterkant i sprite-x
+.const phL         = $c158        // 2 byte: box för propHit (sprite-x/y)
+.const phR         = $c15a        // 2 byte
+.const phT         = $c15c
+.const phB         = $c15d
+.const phSaveX     = $c15e
+.const RING_PROP   = $cd90        // 64 kolumner: 0 eller propellerns blockkolumn+1
+.const PROP_OCL    = $ce00        // 48 rader: förra bildens första byte (*8), $ff = tom
+.const PROP_OCR    = $ce30        // 48 rader: förra bildens sista byte (*8)
+.const PROP_MARK   = $ce60        // 36 tecken: 1 = finns i den nya listan (propBlit)
+.const propPrev    = $ce90        // 2 byte: förra vinkelns teckenlista
+.const PROP_LIST_LO = $e000       // 32 vinklar: teckenlistornas adresser (byggs av
+.const PROP_LIST_HI = $e020       // propInit i RAM:et under KERNAL, som är avslagen)
+.const PROP_LISTS  = $e040        // listorna, ca 3,5 kB

@@ -50,6 +50,8 @@ setGenFly:
 // genColumn: skapa nästa kolumn i ring[genPtr & 63]. Bevarar X.
 // -------------------------------------------------------------------
 genColumn:
+    lda #0
+    sta obMark
     lda gPit
     beq !nopit+
     dec gPit
@@ -68,12 +70,19 @@ genColumn:
     cmp #PH_FLY
     bne !+
     jsr flyStep
+    jmp !ob+
+!:  lda obState            // ett hinder som påbörjades i flygfasen
+    beq !+
+!ob:
+    jsr obColumn            // propellrar och balkar (obstacles.asm)
 !:  lda gFloor
     sta tmp0
 !store:
     lda genPtr
     and #63
     tay
+    lda obMark
+    sta RING_PROP,y
     lda gCeil
     sta RING_CEIL,y
     asl
@@ -235,7 +244,10 @@ segLanding:
     // ---- flygfasen: välj ett nytt mål för tak och golv. Tunneln
     // glider mot målet ett steg varannan kolumn (flyStep).
 segFly:
-    jsr rnd
+    jsr obBegin             // våg 5-6: dags för ett hinder?
+    bcc !+
+    rts
+!:  jsr rnd
     and #7
     clc
     adc #4
@@ -430,14 +442,22 @@ caveWaveEnd:
     lda #0
     sta waveCol
     inc wave
-    lda wave
-    cmp #NUM_WAVES
+    lda #NUM_WAVES          // flygfasen har två vågor till (hindren)
+    ldx phase
+    cpx #PH_FLY
+    bne !+
+    lda #NUM_FLY_WAVES
+!:  cmp wave
     beq !phaseEnd+
-    jsr setMaxMon           // ny våg: nya monster, fler monster
+    lda wave
+    cmp #OB_WAVE
+    bne !+
+    lda #12                 // första hindret en liten stund efter vågens början
+    sta obCool
+!:  jsr setMaxMon           // ny våg: nya monster, fler monster
     jmp showWaveMsg
 !phaseEnd:
-    lda #NUM_WAVES-1
-    sta wave
+    dec wave                // stannar på sista vågen
     lda phase
     cmp #PH_RUN
     bne !dock+
@@ -453,8 +473,11 @@ caveWaveEnd:
     sta phase
     lda #48                 // marken hinner plana ut innan landningen
     sta landDelay
+    lda obState             // ett hinder som pågår får bli klart först
+    bne !+                  // (obColumn sätter gSeg = 1 efteråt)
     lda #1
     sta gSeg
+!:
     lda level               // nästa nivå ovanifrån: hoppa i stället
     clc
     adc #1

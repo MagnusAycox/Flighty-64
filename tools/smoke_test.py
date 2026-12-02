@@ -84,6 +84,9 @@ def bot(c, f):
             if px > 100:
                 j |= 4
     else:
+        prop, bars = fly_obstacles(c)
+        if prop or bars:
+            return j | fly_plan(c, prop, bars)  # våg 5-6: förbi propellrar och balkar
         c1, f1 = column(c, px + 40)
         c2, f2 = column(c, px + 12)
         mid = (max(c1, c2) + min(f1, f2)) // 2 - 10
@@ -95,6 +98,143 @@ def bot(c, f):
             j |= 8
         if px > 80:
             j |= 4
+    return j
+
+
+_PROP_SPANS = []
+
+
+def fly_obstacles(c):
+    """Propellern och balkarna i flygfasen (obstacles.asm), läst ur minnet:
+    (propeller eller None, lista med balkar)."""
+    prop = None
+    if peek(c, 'propOn'):
+        col = (peek(c, 'propRing') - peek(c, 'ringBase')) & 63
+        if col < 41 or col >= 64 - addr(c, 'PROP_COLS'):    # som propPos
+            if col >= 64 - addr(c, 'PROP_COLS'):
+                col -= 64
+            prop = {'x': 24 + peek(c, 'fine') + 8 * col,
+                    'top': addr(c, 'PLAY_Y0') + 8 * peek(c, 'propTop'),
+                    'angle': peek(c, 'propAngle'), 'timer': peek(c, 'propTimer'),
+                    'rate': addr(c, 'PROP_RATE'), 'step': peek(c, 'propStep')}
+    bars = []
+    for i in range(addr(c, 'NUM_MON')):
+        if peek(c, 'M_TYPE', i) == addr(c, 'T_BAR'):
+            x = peek(c, 'M_XLO', i) + 256 * peek(c, 'M_XHI', i)
+            bars.append({'x': x - 65536 if x >= 32768 else x, 'y': peek(c, 'M_Y', i),
+                         'up': peek(c, 'M_VY', i), 'v': peek(c, 'M_PHASE', i),
+                         'lo': peek(c, 'M_BASEY', i), 'hi': peek(c, 'M_TIMER', i)})
+    return prop, bars
+
+
+_fly = {'plan': None, 'age': 0}
+
+
+def fly_plan(c, prop, bars, horizon=60):
+    """Skeppet förbi hindren. En plan = (höjd h, väntetid k): vänta k
+    bildrutor (joystick vänster, så att skeppet står still mot grottan)
+    medan skeppet glider mot höjden h, och flyg sedan åt höger. Varje plan
+    följs `horizon` bildrutor framåt mot väggarna (som shipHitsWall),
+    propellerns blad (samma tabeller som spelet, som propHit) och balkarna
+    (som barMove och collisions). Den plan som klarar sig och väntar
+    kortast väljs, och ny plan räknas ut var 4:e bildruta.
+    Ut: joystickbitar."""
+    if not _PROP_SPANS:
+        import make_propeller
+        _PROP_SPANS.extend(make_propeller.spans(f) for f in range(make_propeller.FRAMES))
+    k = {n: addr(c, n) for n in ('S_LEFT', 'S_RIGHT', 'S_TOP', 'S_BOT', 'S_MIN_Y', 'S_MAX_Y',
+                                 'PROP_SIZE', 'PROP_FRAMES', 'BAR_H')}
+    walls = {}
+
+    def wall(x):
+        if x not in walls:
+            walls[x] = column(c, x)
+        return walls[x]
+
+    def joy_at(plan, i, py):
+        h, wait = plan
+        j = 4 if i < wait else 8
+        if py > h + 1:
+            j |= 1
+        elif py < h - 1:
+            j |= 2
+        return j
+
+    # bildrutorna där propellern tar nästa vinkel (som propUpdate): när
+    # timern är ute och scrollen går fine 3 -> 1 (2 px per bildruta)
+    renders = [0] * (horizon + 1)
+    if prop:
+        timer, fine, n = prop['timer'], peek(c, 'fine'), 0
+        for t in range(1, horizon + 1):
+            if timer:
+                timer -= 1
+            if not timer and (fine - 2 * (t - 1)) % 8 == 3:
+                n += 1
+                timer = prop['rate']
+            renders[t] = n
+
+    def survive(plan, start):
+        px, py = peek(c, 'px'), peek(c, 'py')
+        bs = [dict(b) for b in bars]
+        for t in range(1, horizon + 1):
+            joy = joy_at(plan, start + t - 1, py)
+            if joy & 1 and py >= k['S_MIN_Y'] + 2:
+                py -= 2
+            if joy & 2 and py < k['S_MAX_Y']:
+                py += 2
+            if joy & 4 and px >= 26:
+                px -= 2
+            if joy & 8 and px < 200:
+                px += 2
+            L, R, T, B = px + k['S_LEFT'], px + k['S_RIGHT'], py + k['S_TOP'], py + k['S_BOT']
+            for x in (L, R):                    # grottan har flyttats 2*t pixlar
+                cy, fy = wall(x + 2 * t)
+                if T < cy or B >= fy:
+                    return t
+            if prop:
+                n = renders[t]
+                sp = _PROP_SPANS[(prop['angle'] + n * prop['step']) % k['PROP_FRAMES']]
+                bx = prop['x'] - 2 * t
+                for y in range(max(T, prop['top']), min(B, prop['top'] + k['PROP_SIZE'] - 1) + 1):
+                    s = sp[y - prop['top']]
+                    if s and L <= bx + 2 * s[1] + 1 and R >= bx + 2 * s[0]:
+                        return t
+            for b in bs:
+                if b['up']:
+                    b['y'] -= b['v']
+                    if b['y'] < b['lo']:
+                        b['y'], b['up'] = b['lo'], 0
+                else:
+                    b['y'] += b['v']
+                    if b['y'] >= b['hi']:
+                        b['y'], b['up'] = b['hi'], 1
+                bx = b['x'] - 2 * t
+                if L <= bx + 46 and R >= bx + 1 and T <= b['y'] + k['BAR_H'] - 1 and B >= b['y']:
+                    return t
+        return horizon + 1
+
+    st = _fly
+    st['age'] += 1
+    if st['plan'] is None or st['age'] >= 4:
+        px, py = peek(c, 'px'), peek(c, 'py')
+        cy, fy = wall(px + 40)
+        top, bot = cy - k['S_TOP'] + 2, fy - k['S_BOT'] - 3     # höjder där skeppet får plats
+        heights = sorted({max(top, min(bot, h)) for h in range(top, bot + 1, 6)} | {py},
+                         key=lambda h: abs(h - py))
+        best = None
+        for wait in range(0, 33, 4):
+            for h in heights:
+                t = survive((h, wait), 0)
+                if best is None or (t, -wait) > best[0]:
+                    best = ((t, -wait), (h, wait))
+                if t > horizon:
+                    break
+            if best[0][0] > horizon:
+                break
+        st['plan'], st['age'] = best[1], 0
+    j = joy_at(st['plan'], st['age'], peek(c, 'py'))
+    if j & 8 and peek(c, 'px') > 100:
+        j &= ~8                                 # inte för långt fram
     return j
 
 
@@ -319,7 +459,7 @@ def test_level3(shots=None):
     # hoppa till slutet av flygfasen på nivå 2
     c.ram[addr(c, 'phase')] = 2
     c.ram[addr(c, 'scrollSpeed')] = 2
-    c.ram[addr(c, 'wave')] = 3
+    c.ram[addr(c, 'wave')] = addr(c, 'NUM_FLY_WAVES') - 1
     c.ram[addr(c, 'waveCol')] = 159
     for f in range(600):
         c.ram[addr(c, 'lives')] = 3

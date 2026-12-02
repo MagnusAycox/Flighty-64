@@ -89,6 +89,7 @@ tdD011Final:    .byte   $13, $14, $15, $16, $17, $10, $11, $12
 // Starta nivå 3 (anropas från startLevel eller från flygfasens slut)
 // -------------------------------------------------------------------
 tdStart:
+    jsr obReset             // inga propellrar från flygfasen
     lda #$10                // spelplanens $d011 direkt (24 rader, yscroll 0)
     sta pendingD011
     sta nextD011

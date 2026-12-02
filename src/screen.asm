@@ -521,7 +521,21 @@ drawRingColumn:
     tya
     eor #$15
     sta dcSeed
-    // fall igenom
+    lda RING_PROP,y         // propellern i den här kolumnen?
+    beq drawColumn
+    pha                     // blockkolumn 1-6
+    lda colPtr              // kom ihåg kolumnens översta rad
+    pha
+    lda colPtr+1
+    pha
+    jsr drawColumn
+    pla
+    sta colPtr+1
+    pla
+    sta colPtr
+    pla
+    tay
+    jmp propColumn
 
 // drawColumn: dcCeil = takrader, dcFloor = golvrader (0 = grop)
 drawColumn:
@@ -577,6 +591,44 @@ drawColumn:
     inc colPtr+1
 !:  inx
     cpx #PLAY_ROWS
+    bne !row-
+    rts
+
+// propColumn: rita propellerns blockkolumn Y-1 (tecken PROP_CH0 +
+// rad*6 + kolumn) i kolumnen colPtr, från rad propTop och 6 rader ned
+propColumn:
+    dey
+    sty tmp0
+    ldx propTop             // colPtr += 40 * propTop
+    beq !draw+
+!down:
+    lda colPtr
+    clc
+    adc #40
+    sta colPtr
+    bcc !+
+    inc colPtr+1
+!:  dex
+    bne !down-
+!draw:
+    ldx #PROP_COLS
+    lda #PROP_CH0
+    clc
+    adc tmp0
+    ldy #0
+!row:
+    sta (colPtr),y
+    clc
+    adc #PROP_COLS
+    pha
+    lda colPtr
+    clc
+    adc #40
+    sta colPtr
+    bcc !+
+    inc colPtr+1
+!:  pla
+    dex
     bne !row-
     rts
 

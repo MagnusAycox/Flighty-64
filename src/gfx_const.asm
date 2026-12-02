@@ -44,14 +44,16 @@
 .const SPR_TD_BULLET = 168
 .const SPR_TD_BOOM0 = 169
 .const SPR_TD_BOOM1 = 170
-.const SPR_CANOPY_TL = 171   // hires
-.const SPR_CANOPY_TR = 172   // hires
-.const SPR_CANOPY_BL = 173   // hires
-.const SPR_CANOPY_BR = 174   // hires
-.const SPR_JUMPER_K = 175   // hires
-.const SPR_JUMPER_S = 176   // hires
-.const SPR_JUMPER_C = 177   // hires
-.const SPR_SHIP_DET = 178   // hires
+.const SPR_BAR_L    = 171
+.const SPR_BAR_R    = 172
+.const SPR_CANOPY_TL = 173   // hires
+.const SPR_CANOPY_TR = 174   // hires
+.const SPR_CANOPY_BL = 175   // hires
+.const SPR_CANOPY_BR = 176   // hires
+.const SPR_JUMPER_K = 177   // hires
+.const SPR_JUMPER_S = 178   // hires
+.const SPR_JUMPER_C = 179   // hires
+.const SPR_SHIP_DET = 180   // hires
 
 .const CH_ROCK0    = 64
 .const CH_ROCK1    = 65
@@ -65,7 +67,7 @@
 
 .const GFX_CHARS_LEN   = 72
 .const BOUNCE_LEN      = 139   // bildrutor i flaggans studsserie
-.const GFX_SPRITES_LEN = 3264
+.const GFX_SPRITES_LEN = 3392
 
 // Nivå 3: block (metatiles) och teckenkoder
 .const MT_GRASS0    = 0   // '.', tecken 88-91
@@ -135,4 +137,8 @@
 .const BOX_TDPL_R = 19
 .const BOX_TDPL_T = 1
 .const BOX_TDPL_B = 19
+.const BOX_BAR_L = 0
+.const BOX_BAR_R = 23
+.const BOX_BAR_T = 0
+.const BOX_BAR_B = 5
 

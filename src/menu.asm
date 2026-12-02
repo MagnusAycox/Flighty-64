@@ -45,6 +45,7 @@ titleColors:
 showMenu:
     lda #ST_MENU
     sta gameState
+    jsr buildLogoChars      // propellern i flygfasen lånar logons tecken
     lda #0
     sta sprEnable
     sta $d015

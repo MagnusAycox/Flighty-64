@@ -55,6 +55,7 @@ FPS = FPS_NUM / FPS_DEN
 JOY_BYTE = 0x03f0                            # ledig byte i kassettbufferten
 # synlig del av PAL-skärmen (384x272 med ramen) i VICE:s bildbuffert
 CROP_W, CROP_H = 384, 272
+NUM_RUN_WAVES = 4                            # NUM_WAVES i const.asm
 
 
 class PagedRam:
@@ -154,6 +155,37 @@ class Recorder:
     def log(self, msg):
         print("%6.1f s  %s" % (self.frames / FPS, msg), flush=True)
 
+    # ---- bara hindren i flygfasen (--obstacles)
+    def play_obstacles(self, view):
+        """Hoppar över springfasen (till rymdskeppet) och flygfasens våg 1-4,
+        spelar våg 5 (propellrar) och 6 (propellrar och balkar) och slutar
+        när skeppet har landat."""
+        self.poke('wave', NUM_RUN_WAVES - 1)
+        self.poke('waveCol', 159)
+        f = 0
+        while self.peek('phase') != 2:          # boten springer till skeppet
+            self.joy = cave_bot(view, f)
+            f += 1
+            self.poke('lives', 3)
+            self.step()
+        self.log("flygfasen: hoppar till våg 5")
+        self.poke('wave', self.g.addr('OB_WAVE') - 1)
+        self.poke('waveCol', 159)
+        seen = None
+        for f in range(int(120 * FPS)):
+            self.joy = cave_bot(view, f)
+            self.poke('lives', 3)
+            self.step()
+            st = self.state()[:3]
+            if st != seen:
+                seen = st
+                self.log("nivå %d, fas %d, våg %d" % st)
+            if st[0] >= 2:
+                break
+        for f in range(int(2 * FPS)):
+            self.joy = cave_bot(view, f)
+            self.step()
+
     # ---- själva spelandet
     def play(self):
         a = self.a
@@ -170,6 +202,8 @@ class Recorder:
 
         view = type('View', (), {})()
         view.syms, view.ram = self.syms, self.ram
+        if a.obstacles:
+            return self.play_obstacles(view)
         seen = None
         lv2_start = None
         for f in range(int(a.cave_sec * FPS)):
@@ -195,7 +229,7 @@ class Recorder:
                 jumped = lv
                 self.poke('phase', 2)
                 self.poke('scrollSpeed', 2)
-                self.poke('wave', 3)
+                self.poke('wave', self.g.addr('NUM_FLY_WAVES') - 1)
                 self.poke('waveCol', 159)
             self.joy = cave_bot(view, view_f)
             view_f += 1
@@ -252,6 +286,8 @@ def main():
     ap.add_argument('--level2-sec', type=float, default=20, help='så länge på nivå 2 före hoppet')
     ap.add_argument('--level3-sec', type=float, default=240)
     ap.add_argument('--level4-sec', type=float, default=8)
+    ap.add_argument('--obstacles', action='store_true',
+                    help='bara hindren: hoppa direkt till flygfasens våg 5-6 på nivå 1')
     a = ap.parse_args()
 
     out_dir = os.path.dirname(os.path.abspath(a.out))
