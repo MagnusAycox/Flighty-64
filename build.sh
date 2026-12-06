@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bygger Flighty 64 med KickAssembler.
+# Bygger Mighty Flighty med KickAssembler.
 #
 #   ./build.sh                      (KickAss.jar letas upp via $KICKASS)
 #   KICKASS=/sökväg/KickAss.jar ./build.sh

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-vice_test.py - provkör Flighty 64 i riktiga VICE (x64sc, cykelexakt)
+vice_test.py - provkör Mighty Flighty i riktiga VICE (x64sc, cykelexakt)
 och styr spelet via VICE:s binära monitor.
 
 Skriptet:

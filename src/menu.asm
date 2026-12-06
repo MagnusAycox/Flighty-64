@@ -7,10 +7,14 @@
 .const MENU_HS_ROW = 9
 .const MENU_HS_COL = 12
 
+.const TITLE_ROW = 5
+.const TITLE_LEN = 27             // "M I G H T Y   F L I G H T Y"
+.const TITLE_COL = 6              // (40-27)/2, avrundat nedåt
+
 menuText:
     // rad 1-3: logon "SOFTWARE OF SWEDEN" (logo.asm)
-    .byte 5, 10, COL_YELLOW
-    .text "F L I G H T Y   6 4"
+    .byte TITLE_ROW, TITLE_COL, COL_YELLOW
+    .text "M I G H T Y   F L I G H T Y"
     .byte 0
     // rad 6: rulltexten (scrollText nedan)
     .byte 8, 11, COL_WHITE
@@ -85,9 +89,9 @@ menuAnimate:
     and #7
     tay
     lda titleColors,y
-    sta COLORRAM+5*40+10,x
+    sta COLORRAM+TITLE_ROW*40+TITLE_COL,x
     inx
-    cpx #19
+    cpx #TITLE_LEN
     bne !loop-
     lda menuTimer
     and #32

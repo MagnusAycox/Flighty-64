@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ka_subset.py - en liten 6502-assembler för den delmängd av
-KickAssembler-syntax som Flighty 64 använder.
+KickAssembler-syntax som Mighty Flighty använder.
 
 Detta ersätter INTE KickAssembler - det är ett test-/CI-verktyg så att
 källkoden kan byggas och provköras (tools/emu.py) där Java/KickAss saknas.

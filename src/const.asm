@@ -1,5 +1,5 @@
 // ===================================================================
-// Flighty 64 - konstanter, minneslayout och variabler
+// Mighty Flighty - konstanter, minneslayout och variabler
 // ===================================================================
 //
 // Minneskarta:

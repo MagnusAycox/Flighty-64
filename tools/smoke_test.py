@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Automatiskt röktest för Flighty 64 (utan KickAssembler/VICE).
+Automatiskt röktest för Mighty Flighty (utan KickAssembler/VICE).
 
 1. Bygger src/main.asm med tools/ka_subset.py
 2. Kör spelet i tools/emu.py med en enkel "bot" som spelar:

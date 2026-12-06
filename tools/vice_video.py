@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-vice_video.py - spelar Flighty 64 i riktiga VICE med testbotarna och
+vice_video.py - spelar Mighty Flighty i riktiga VICE med testbotarna och
 spelar in ett videoklipp med bild och ljud (MP4).
 
 Hur det går till:

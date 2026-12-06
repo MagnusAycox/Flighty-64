@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Genererar grafikdata för Flighty 64 från ASCII-konst.
+Genererar grafikdata för Mighty Flighty från ASCII-konst.
 
 Skapar:
   src/gfx_const.asm  - spritepekare, teckenkoder och kollisionsboxar (.const)

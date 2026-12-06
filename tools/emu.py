@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-emu.py - en minimal C64-testmiljö för Flighty 64 (inte en riktig emulator).
+emu.py - en minimal C64-testmiljö för Mighty Flighty (inte en riktig emulator).
 
 Kör 6502-koden med py65 och emulerar just det spelet behöver:
   * raster-räknare och raster-IRQ ($d012/$d019/$d01a), med badlines

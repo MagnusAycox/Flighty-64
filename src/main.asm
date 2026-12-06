@@ -1,5 +1,5 @@
 // ===================================================================
-//  FLIGHTY 64
+//  MIGHTY FLIGHTY
 //  Ett grottspel för Commodore 64 skrivet i KickAssembler.
 //
 //  Bygg:  ./build.sh   (eller: java -jar KickAss.jar src/main.asm)

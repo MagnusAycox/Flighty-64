@@ -1,4 +1,4 @@
-# Flighty 64
+# Mighty Flighty
 
 Ett grottspel för Commodore 64, skrivet i 6502-assembler för
 [KickAssembler](http://theweb.dk/KickAssembler/).
@@ -262,8 +262,10 @@ java -jar KickAss.jar src/main.asm -o build/flighty64.prg
 x64sc -autostart build/flighty64.prg
 ```
 
-Programmet startar med en BASIC-rad (`10 SYS 2061`), så på en riktig C64 räcker
-`LOAD"FLIGHTY64",8,1` följt av `RUN`.
+Programmet startar med en BASIC-rad (`10 SYS 6727`), så på en riktig C64 räcker
+`LOAD"MIGHTY FLIGHTY",8,1` (eller `LOAD"*",8,1`) följt av `RUN`. På disken
+(`.d64`) heter programmet `MIGHTY FLIGHTY`; filerna i `build/` heter fortfarande
+`flighty64.*`.
 
 Spelet är gjort för PAL-maskiner (50 Hz).
 
