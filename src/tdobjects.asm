@@ -1478,10 +1478,10 @@ tdGateCrate:
     bne !rts+
     lda #250
     sta tdCrateT
-    lda tdGateRow           // gräsraden precis nedanför muren: den är
-    sec                     // alltid fri och går att nå
-    sbc #2
-    sta tsRow
+    lda tdGateRow           // tredje gräsraden under muren (samma rad som
+    sec                     // lådan på stigen): alltid fri, och gubben når
+    sbc #6                  // den (raderna närmast muren ligger ovanför
+    sta tsRow               // den högsta punkt han kan gå till vid porten)
     lda frameCount          // vänster eller höger sida
     and #1
     tax

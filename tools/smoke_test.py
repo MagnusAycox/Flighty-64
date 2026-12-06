@@ -49,6 +49,16 @@ def check_sid(c, what):
     assert not music & set(range(0x0e, 0x15)), "%s: musiken rör kanal 3" % what
 
 
+def wait_menu(c):
+    """Kör tills menyn är igång (initieringen tar några dussin bildrutor:
+    tecken, logo, tabeller som räknas ut vid start)."""
+    for _ in range(400):
+        c.run_frame()
+        if c.ram[addr(c, 'frameCount')] >= 10:
+            return
+    raise AssertionError("menyn kom aldrig igång")
+
+
 def addr(c, name):
     return c.syms['consts'].get(name, c.syms['labels'].get(name))
 
@@ -447,8 +457,7 @@ def test_level3(shots=None):
     """Nivå 3: övergången från nivå 2, hoppet, vågorna och nivå 4."""
     c = emu.load(PRG, SYM)
     assert addr(c, 'TD_TOP_LINE') == TD_TOP_LINE, "TD_TOP_LINE har ändrats: se tdRasterTop"
-    for _ in range(20):
-        c.run_frame()
+    wait_menu(c)
     c.ram[addr(c, 'debugLevel')] = 2
     c.joy = 16
     c.run_frame()
@@ -590,8 +599,7 @@ def test_mux(c, shots=None):
 def test_extra_life():
     """Extraliv vid 1000, 5000 och sedan var 5000:e poäng, högst 9 liv."""
     c = emu.load(PRG, SYM)
-    for _ in range(20):
-        c.run_frame()
+    wait_menu(c)
     c.joy = 16
     c.run_frame()
     c.joy = 0
@@ -635,8 +643,7 @@ def press(c, key, frames=3):
 def test_keys():
     """F1 nästa våg, F3 nästa nivå, F5 mega-missiler av/på, F7 granater."""
     c = emu.load(PRG, SYM)
-    for _ in range(20):
-        c.run_frame()
+    wait_menu(c)
     c.joy = 16
     c.run_frame()
     c.joy = 0
@@ -679,8 +686,7 @@ def test_ship_waits():
     """Rymdskeppet stannar på skärmen (och grottan med det) tills gubben
     har klivit in. Förut scrollade det ut till vänster och kom tillbaka."""
     c = emu.load(PRG, SYM)
-    for _ in range(20):
-        c.run_frame()
+    wait_menu(c)
     c.joy = 16
     c.run_frame()
     c.joy = 0
@@ -713,8 +719,7 @@ def test_ship_waits():
 def test_floater_shoots(shots=None):
     """Flygfasen, våg 3-4: svävarna skjuter mot skeppet (inte i våg 1-2)."""
     c = emu.load(PRG, SYM)
-    for _ in range(20):
-        c.run_frame()
+    wait_menu(c)
     c.joy = 16
     c.run_frame()
     c.joy = 0
@@ -760,12 +765,68 @@ def test_floater_shoots(shots=None):
     print("svävarna skjuter mot skeppet i flygfasens våg 3-4")
 
 
+def test_gate_crate(shots=None):
+    """Vid porten utan granater: den nya lådan ska gå att nå och plocka upp."""
+    c = emu.load(PRG, SYM)
+    wait_menu(c)
+    c.ram[addr(c, 'debugLevel')] = 3
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for f in range(400):                        # fallskärmen ned
+        c.run_frame()
+        if peek(c, 'tdState') == 2:
+            break
+    for _ in range(4):                          # F1 x 4: muren med porten
+        press(c, KEY_F1)
+    _td_plan.update(path=[], key=None, idle=0)
+    for f in range(3000):
+        v = TdView(emu_reader(c))
+        c.joy = td_bot(v, f)
+        c.ram[addr(c, 'lives')] = 3
+        c.run_frame()
+        if peek(c, 'tdState') == 3:
+            break
+    assert peek(c, 'tdState') == 3, "porten nåddes inte"
+    for i in range(5):                          # inga soldater som stör
+        c.ram[addr(c, 'E_TYPE') + i] = 0
+    c.ram[addr(c, 'tdGren')] = 0
+    c.ram[addr(c, 'pgOn')] = 0
+    c.ram[addr(c, 'tdCrateT')] = 1
+    c.joy = 0
+    c.run_frame()
+    c.run_frame()
+    ring = addr(c, 'MAP_RING')                  # bara den nya lådan (kolumn 8 eller 30)
+    for i in range(64 * 40):
+        if 108 <= c.ram[ring + i] < 112 and i % 40 not in (8, 9, 30, 31):
+            c.ram[ring + i] = 88
+    v = TdView(emu_reader(c))
+
+    def free(x, y):
+        return not any(v.solid(x + a, y + b) for a, b in TD_BOX)
+    crates = [(x, y) for x in range(24, 320, 2) for y in range(120, 223)
+              if v.crate(x, y) and free(x, y)]
+    assert crates, "lådan vid porten går inte att nå"
+    for f in range(600):                        # boten går och hämtar den
+        for i in range(5):
+            c.ram[addr(c, 'E_TYPE') + i] = 0
+        c.ram[addr(c, 'tdSpawnT')] = 200
+        c.ram[addr(c, 'lives')] = 3
+        c.joy = td_bot(TdView(emu_reader(c)), f) & ~16     # bara gå, inte skjuta/kasta
+        c.run_frame()
+        if peek(c, 'tdGren'):
+            break
+    if shots:
+        c.render(os.path.join(shots, 'niva3_portlada.png'))
+    assert peek(c, 'tdGren') == 4, "lådan vid porten plockades inte upp"
+    print("nivå 3: lådan vid porten går att nå (efter %d bildrutor)" % f)
+
+
 def test_mega(shots=None):
     """F5 i flygfasen: skott rakt fram blir mega-missiler (en sprite, 8
     bilder) som går igenom monster. Snett upp/ned är vanliga skott."""
     c = emu.load(PRG, SYM)
-    for _ in range(20):
-        c.run_frame()
+    wait_menu(c)
     c.joy = 16
     c.run_frame()
     c.joy = 0
@@ -836,6 +897,7 @@ def main():
     test_ship_waits()
     test_floater_shoots(shots)
     test_mega(shots)
+    test_gate_crate(shots)
     if '--level3' in sys.argv:
         test_level3(shots)
         print("OK")
@@ -845,8 +907,7 @@ def main():
         return
 
     c = emu.load(PRG, SYM)
-    for _ in range(30):
-        c.run_frame()
+    wait_menu(c)
     assert peek(c, 'gameState') == 0, "menyn visas inte"
     if shots:
         c.render(os.path.join(shots, 'menu.png'))
