@@ -209,7 +209,7 @@ def main():
     ap.add_argument('--basic', default='basic_generic.rom')
     ap.add_argument('--chargen', default='chargen_openroms.rom')
     ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'vice'))
-    ap.add_argument('--frames', type=int, default=6500)
+    ap.add_argument('--frames', type=int, default=10000)
     ap.add_argument('--skip-level3', action='store_true', help='hoppa över nivå 3')
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)

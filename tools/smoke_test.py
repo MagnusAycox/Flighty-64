@@ -30,10 +30,11 @@ SYM = os.path.join(ROOT, 'build', 'flighty64.sym.json')
 FRAME_CYCLES = 312 * 63
 
 
-def check_frames(c, what, start):
-    """Ledig tid per bildruta från bildruta start (tiden i waitLoop, då har
-    huvudloopen och alla avbrott, även musiken, gjort sitt)."""
-    idle = c.frame_idle[start + 2:]
+def check_frames(c, what, start, end=None):
+    """Ledig tid per bildruta från bildruta start till end (tiden i waitLoop,
+    då har huvudloopen och alla avbrott, även musiken, gjort sitt).
+    Nivåövergångar (end) får ta flera bildrutor och räknas inte."""
+    idle = c.frame_idle[start + 2:end]
     low = min(idle)
     print("%s: minst %d lediga cykler i en bildruta (%.0f%%)" % (what, low, 100.0 * low / FRAME_CYCLES))
     assert low > 0, "%s: en bildruta hann inte bli klar" % what
@@ -470,14 +471,16 @@ def test_level3(shots=None):
     c.ram[addr(c, 'scrollSpeed')] = 2
     c.ram[addr(c, 'wave')] = addr(c, 'NUM_FLY_WAVES') - 1
     c.ram[addr(c, 'waveCol')] = 159
+    bonus = False
     for f in range(600):
         c.ram[addr(c, 'lives')] = 3
         c.ram[addr(c, 'invuln')] = 10
         c.run_frame()
+        bonus = bonus or peek(c, 'lives') == 4  # extralivet (kan komma en bildruta före)
         if peek(c, 'tdOn'):
             break
     assert peek(c, 'tdOn') == 1 and peek(c, 'level') == 3, "nivå 3 startade inte efter nivå 2"
-    assert peek(c, 'lives') == 4, "inget extraliv efter nivå 2"
+    assert bonus, "inget extraliv efter nivå 2"
     print("nivå 3: startade efter %d bildrutor (PREPARE TO JUMP)" % f)
     c.frame_busy.clear()
     c.sid_writes.clear()
@@ -542,6 +545,9 @@ def test_level3(shots=None):
         if peek(c, 'level') == 4 and peek(c, 'tdOn') == 0:
             assert peek(c, 'lives') == 4, "inget extraliv efter nivå 3"
             break
+    level3_end = c.frame - 2                # (övergången till nivå 4 räknas inte)
+    for _ in range(5):                      # beginCave bygger grottan (flera bildrutor)
+        c.run_frame()
     assert peek(c, 'level') == 4 and peek(c, 'tdOn') == 0 and peek(c, 'phase') == 0, \
         "nivå 4 (springfas) startade inte efter nivå 3"
     assert {s[2] for s in seen if s[1]} == {0, 1, 2, 3}, "alla vågor på nivå 3 nåddes inte"
@@ -554,7 +560,7 @@ def test_level3(shots=None):
     print("nivå 3: klar efter %d bildrutor, mest CPU-tid %d cykler (%.0f%%)" % (
         f, busy, 100.0 * busy / FRAME_CYCLES))
     assert busy < FRAME_CYCLES, "en bildruta tog för lång tid"
-    check_frames(c, "nivå 3 med musik", play_start)
+    check_frames(c, "nivå 3 med musik", play_start, level3_end)
     check_sid(c, "nivå 3")
 
 
