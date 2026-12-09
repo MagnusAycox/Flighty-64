@@ -97,7 +97,8 @@ class C64:
         self._idle = 0
         # vem skriver till SID:en: (register, True om koden ligger i musiken)
         c = syms['consts']
-        self.music = (c.get('MUSIC_LOAD', 0), c.get('MUSIC_END', 0))
+        lab = syms['labels']
+        self.music = (c.get('MUSIC_LOAD', 0), c.get('MUSIC_END', lab.get('MUSIC_END', 0)))
         self.sid_writes = set()
 
     # --- minnesgränssnitt för py65

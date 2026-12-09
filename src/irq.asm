@@ -36,7 +36,8 @@ irq:
     sta $d012
     lda #1
     sta irqStage
-    jsr MUSIC_PLAY          // musiken (kanal 1-2), ca 8-12 rasterlinjer
+    jsr MUSIC_PLAY          // musiken (skuggregistren), ca 8-12 rasterlinjer
+    jsr musicOut            // till SID:en: kanal 1-2 (spelet) eller 1-3 (menyn)
     inc frameFlag
     jmp irqExit
 

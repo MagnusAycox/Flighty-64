@@ -292,6 +292,7 @@ class TdView:
 
 TD_BOX = ((6, 10), (17, 10), (6, 19), (17, 19))   # samma hörn som tdBlocked
 TD_TOP_LINE = 67    # som i const.asm (tdRasterTop:s tabeller förutsätter 67)
+TD_SCROLL_Y = 136   # som i const.asm: högre upp scrollar banan (kontrolleras i test_level3)
 TD_NUM_E = 5        # NUM_E i tdobjects.asm
 
 
@@ -368,7 +369,7 @@ def td_bot(v, f):
 
     if v.state == 2:
         def goal(x, y):
-            return y <= 120 and free(x, y - 1)
+            return y <= TD_SCROLL_Y and free(x, y - 1)
         mode = 'scroll'
     elif v.gren:
         # samma villkor som tdGateBlast: smällen (x+13, y-70) inom 21
@@ -391,7 +392,7 @@ def td_bot(v, f):
     if mode == 'gate' and goal(v.px, v.py):
         return 0 if v.pg_on or f % 4 else 16 | 2      # kasta granat
     if not path:
-        if mode == 'scroll' and v.py <= 120 and free(v.px, v.py - 1):
+        if mode == 'scroll' and v.py <= TD_SCROLL_Y and free(v.px, v.py - 1):
             return j | 1        # vid överkanten: uppåt (banan scrollar)
         if mode != 'scroll':
             return j
@@ -424,7 +425,7 @@ def td_find_path(v, free, goal):
         if goal(x, y):
             found = (x, y)
             break
-        for nx, ny in ((x, max(120, y - step)), (max(24, x - step), y),
+        for nx, ny in ((x, max(TD_SCROLL_Y, y - step)), (max(24, x - step), y),
                        (min(320, x + step), y), (x, min(222, y + step))):
             if (nx, ny) not in prev and free(nx, ny):
                 prev[(nx, ny)] = (x, y)
@@ -458,6 +459,7 @@ def test_level3(shots=None):
     """Nivå 3: övergången från nivå 2, hoppet, vågorna och nivå 4."""
     c = emu.load(PRG, SYM)
     assert addr(c, 'TD_TOP_LINE') == TD_TOP_LINE, "TD_TOP_LINE har ändrats: se tdRasterTop"
+    assert addr(c, 'TD_SCROLL_Y') == TD_SCROLL_Y, "TD_SCROLL_Y har ändrats: ändra i smoke_test.py också"
     wait_menu(c)
     c.ram[addr(c, 'debugLevel')] = 2
     c.joy = 16
@@ -810,7 +812,7 @@ def test_gate_crate(shots=None):
 
     def free(x, y):
         return not any(v.solid(x + a, y + b) for a, b in TD_BOX)
-    crates = [(x, y) for x in range(24, 320, 2) for y in range(120, 223)
+    crates = [(x, y) for x in range(24, 320, 2) for y in range(TD_SCROLL_Y, 223)
               if v.crate(x, y) and free(x, y)]
     assert crates, "lådan vid porten går inte att nå"
     for f in range(600):                        # boten går och hämtar den
@@ -992,7 +994,6 @@ def main():
     assert c.io[0x1b] == 0 and c.io[0x17] == 0 and c.io[0x1d] == 0, "spritelägen inte återställda"
     assert peek(c, 'logoOn') == 0, "logons raster körs fortfarande"
     c.frame_busy.clear()
-    cave_start = c.frame
     c.sid_writes.clear()
 
     seen = set()
@@ -1003,6 +1004,10 @@ def main():
         c.ram[addr(c, 'lives')] = 3          # oändliga liv under testet
         lvl = peek(c, 'level')
         c.run_frame()
+        if f == 0:
+            # första varvet i huvudloopen bygger grottan (flera bildrutor);
+            # den lediga tiden räknas från bildrutan efter att det är klart
+            cave_first = c.frame
         if peek(c, 'level') > lvl:           # nivån klar: ett extraliv
             assert peek(c, 'lives') == 4, "inget extraliv efter nivå %d" % lvl
             print("extraliv efter nivå %d" % lvl)
@@ -1036,7 +1041,7 @@ def main():
     busy = max(c.frame_busy[2:])
     print("mest CPU-tid i en bildruta: %d cykler (%.0f%%)" % (busy, 100.0 * busy / FRAME_CYCLES))
     assert busy < FRAME_CYCLES, "en bildruta tog för lång tid"
-    check_frames(c, "grottan med musik", cave_start)
+    check_frames(c, "grottan med musik", cave_first)
     check_sid(c, "grottan")
 
     # ge en topplisteplacering och låt spelaren dö

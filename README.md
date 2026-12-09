@@ -78,17 +78,15 @@ monster vara ute som nivåns nummer, men högst 3.
 | Höger / vänster | Spring fortare eller bromsa, vänd gubben    |
 | Fire            | Skjut (håll in för att skjuta automatiskt)  |
 
-Skottets riktning beror på vad gubben gör:
-
-| Gubben…                               | Skottet går…                        |
-|---------------------------------------|-------------------------------------|
-| står stilla eller springer på marken  | rakt fram eller bakåt, dit han tittar |
-| hoppar (joysticken bara uppåt)        | rakt upp                            |
-| hoppar och håller höger/vänster       | snett uppåt åt det hållet           |
+Skotten går alltid vågrätt, åt det håll gubben tittar (höger eller
+vänster). Skjuter du mitt i ett hopp går skottet vågrätt från den höjd
+gubben är på just då.
 
 * Du kan inte springa rakt upp för ett trappsteg. Du måste hoppa.
 * Om en vägg skjuter dig ut över vänsterkanten blir du krossad.
 * Ramlar du ned i en grop (med piggar i botten) förlorar du ett liv.
+* Monster som går eller hoppar ned i en grop faller rakt ned på piggarna och
+  försvinner.
 * Rör du ett monster förlorar du ett liv.
 
 | Våg | Monster                                                      |
@@ -99,8 +97,8 @@ Skottets riktning beror på vad gubben gör:
 | 4   | Alla sorter blandat                                          |
 
 Svävarna håller sig en bit ovanför marken och guppar. De låga skjuter du
-rakt fram. De höga kan du gå under, men hoppar du in i dem dör du. Skjut dem
-uppåt eller snett uppåt medan du hoppar.
+rakt fram. De höga kan du gå under, men hoppar du in i dem dör du. Hoppa
+och skjut när du är i höjd med dem.
 
 ### Fas 2: rymdskeppet (ca 80 sekunder)
 
@@ -161,8 +159,8 @@ Nivå 3, 6, 9 och så vidare är en egen sorts nivå som ses ovanifrån.
   Sedan sjunker du ned med fallskärm mot landningsplatsen. Joysticken
   höger/vänster styr lite i sidled, och skuggan på marken visar var du landar.
 * **På marken** styr du gubben åt alla åtta håll. Träd och sandsäckar stoppar
-  dig. Banan rullar nedåt när du går uppåt i övre delen av skärmen, och den
-  går aldrig bakåt. Det finns alltid en väg igenom.
+  dig. Banan rullar nedåt när du går uppåt i övre halvan av skärmen
+  (ovanför `TD_SCROLL_Y`, y = 136), och den går aldrig bakåt. Det finns alltid en väg igenom.
 * **Skjuta:** upp, vänster, höger eller snett upp åt vänster/höger, beroende
   på joysticken. Utan riktning går skottet uppåt.
 * **Granat:** håll in fire och dra joysticken **nedåt**. Granaten kastas
@@ -320,9 +318,9 @@ tools/
   vice_test.py    Samma genomspelning i riktiga VICE via den binära monitorn
   vice_video.py   Botarna spelar i VICE och skriptet spelar in en video (MP4) med bild och ljud
   get_openroms.sh Hämtar fria C64-ROM:ar (MEGA65 Open ROMs) för VICE-testet
-  sid2asm.py      Gör om en SID-fil till src/music_data.asm
+  sid2asm.py      Gör om en SID-fil till src/music_data.asm (--shadow: skuggregister, se Musik och ljud)
 music/
-  flighty_ingame.sid  Musiken av Wolk//SoS (GoatTracker 2)
+  mighty_flighty.sid  Musiken av Wolk//SoS//NOFX (GoatTracker 2): spellåten och menylåten
 build.sh          Bygger med KickAssembler
 ```
 
@@ -346,8 +344,8 @@ räknas ut automatiskt från bilderna.
 | Adress        | Innehåll                                                   |
 |---------------|------------------------------------------------------------|
 | `$0801-$080c` | BASIC-rad (`SYS`)                                          |
-| `$1000-$1a46` | Musiken: GoatTracker-spelaren och låten (zero page `$fd-$fe`) |
-| `$1a47-$7fff` | Programkod och grafikdata (källa)                          |
+| `$1000-$1e5a` | Musiken: GoatTracker-spelaren, de två låtarna och `musicOut` (zero page `$fd-$fe`) |
+| `$1e5b-$7fff` | Programkod och grafikdata (källa)                          |
 | `$8000-$83ff` | Skärm A (VIC-bank 2)                                       |
 | `$8400-$87ff` | Skärm B                                                    |
 | `$8800-$8fff` | Teckenset: 0-63 från ROM, 64-72 grottan, 88-119 och 192-239 nivå 3 |
@@ -389,15 +387,25 @@ avbrottsvektorer på `$fffa-$ffff`.
 
 ### Musik och ljud
 
-* Musiken är "Flighty In-Game" av Wolk//SoS, gjord i GoatTracker 2. Den
-  ligger i `music/flighty_ingame.sid` och görs om till `src/music_data.asm`
-  med `tools/sid2asm.py`. Spelaren och låten måste ligga på `$1000`, där
-  de exporterades, så programkoden börjar efter dem.
+* Musiken är "Mighty Flighty" av Wolk//SoS//NOFX, gjord i GoatTracker 2.
+  SID-filen har två låtar: **låt 1 spelas under spelet** (på kanal 1 och 2)
+  och **låt 2 på menyn** (på alla tre kanalerna). Den ligger i
+  `music/mighty_flighty.sid` och görs om till `src/music_data.asm` med
+  `tools/sid2asm.py music/mighty_flighty.sid src/music_data.asm --shadow $c1e0`.
+  Spelaren och låtarna måste ligga på `$1000`, där de exporterades, så
+  programkoden börjar efter dem.
+* Spelaren skriver till alla tre kanalernas register varje bildruta, även i
+  låt 1 som inte spelar något på kanal 3. Därför styr `sid2asm.py` om
+  spelarens sju `STA $d400-$d406,X` till skuggregister (`$c1e0`, 21 byte),
+  och `musicOut` (som läggs efter låten) kopierar dem till SID:en efter
+  varje `MUSIC_PLAY`: kanal 1-2 under spelet, kanal 1-3 på menyn. Volym och
+  filter skrivs direkt. Byter man låt (`musicMenu`/`musicGame`) nollställs
+  skuggregistren och kanal 3.
 * Musiken spelas från raster-avbrottet på linje 251, en gång per bildruta,
   både i menyn och i spelet. Den tar i snitt 518 och som mest 761 cykler
   (ca 8-12 rasterlinjer). Eftersom den ligger i avbrottet håller takten
   även när huvudloopen gör något tungt, till exempel när en ny nivå byggs.
-* Låten använder kanal 1 och 2 och styr volym och filter. Alla
+* Under spelet har musiken kanal 1 och 2 och styr volym och filter. Alla
   ljudeffekter spelas därför på kanal 3. En effekt avbryts bara av en med
   samma eller högre prioritet (extraliv > död > upplockning > träff > hopp >
   skott).

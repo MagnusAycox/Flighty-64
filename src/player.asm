@@ -301,11 +301,11 @@ shipHitsWall:
 // Skjuta
 // -------------------------------------------------------------------
 // Skottets riktning beror på vad man gör:
-//   springfasen, på marken:  rakt fram eller bakåt (dit gubben tittar)
-//   springfasen, i luften:   rakt upp, eller snett upp om man håller
-//                            höger/vänster
-//   flygfasen:               fram, snett upp (joystick upp) eller
-//                            snett ned (joystick ned)
+//   springfasen:  vågrätt dit gubben tittar, från den höjd han är på
+//                 (även mitt i ett hopp)
+//   flygfasen:    fram, snett upp (joystick upp) eller snett ned
+//                 (joystick ned)
+// (SHOT_UP, SHOT_UPRIGHT och SHOT_UPLEFT används inte längre)
 shotDX: .byte 6, 256-6, 0,     4, 256-4, 6,     4, 4
 shotDY: .byte 0, 0,     256-6, 256-4, 256-4, 0, 256-4, 4
 shotXO: .byte 16, 0,    8,     14, 2,     20,    18, 18
@@ -345,18 +345,7 @@ fireCheck:
     ldx #SHOT_FLYDOWN
     bne !go+
 !run:
-    ldx facing              // SHOT_RIGHT / SHOT_LEFT
-    lda onGround
-    bne !go+
-    ldx #SHOT_UP
-    lda joy
-    and #JOY_RIGHT
-    beq !+
-    ldx #SHOT_UPRIGHT
-!:  lda joy
-    and #JOY_LEFT
-    beq !go+
-    ldx #SHOT_UPLEFT
+    ldx facing              // SHOT_RIGHT / SHOT_LEFT, på marken som i luften
 !go:
     lda #1
     sta B_ON,y

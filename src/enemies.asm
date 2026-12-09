@@ -197,7 +197,11 @@ monsterCol:
 
 // Gående monster följer marken och ramlar ned i gropar
 walkerMove:
-    jsr monsterCol
+    lda M_PHASE,x
+    cmp #FELL_IN_PIT
+    bne !+
+    jmp pitFall
+!:  jsr monsterCol
     lda RING_FLOORY,y
     cmp #PIT_Y
     beq !fall+
@@ -214,18 +218,43 @@ walkerMove:
     lda tmp0
 !set:
     sta M_Y,x
+    sta M_BASEY,x           // marken den står på
     rts
 !fall:
     lda M_Y,x
     clc
     adc #3
     sta M_Y,x
+    jmp pitCheck
+
+// Monster X är över en grop. Har det sjunkit mer än 4 pixlar under marken
+// det senast stod på har det ramlat ned: då faller det rakt ned (följer
+// grottan, går inte längre) tills det är under skärmen och tas bort. Det
+// flyttas aldrig upp på marken bredvid gropen igen.
+pitCheck:
+    lda M_Y,x
+    sec
+    sbc M_BASEY,x
+    bcc !rts+
+    cmp #5
+    bcc !rts+
+    lda #FELL_IN_PIT
+    sta M_PHASE,x
+    lda #0
+    sta M_SPEED,x
+!rts:
+    rts
+
+pitFall:
+    lda M_Y,x
+    clc
+    adc #3
+    sta M_Y,x
     cmp #PLAY_Y1
-    bcc !done+
+    bcc !+
     lda #T_NONE
     sta M_TYPE,x
-!done:
-    rts
+!:  rts
 
 // Flygande monster: sinusvåg, håller sig inne i grottan
 flyerMove:
@@ -418,7 +447,11 @@ cebUpdate:
 
 // Hoppare: studsar fram längs marken. M_VY = hastighet*4, M_TIMER = paus
 hopperMove:
-    lda M_VY,x
+    lda M_PHASE,x
+    cmp #FELL_IN_PIT
+    bne !+
+    jmp pitFall
+!:  lda M_VY,x
     clc
     adc #1                  // gravitation
     bmi !+
@@ -447,6 +480,7 @@ hopperMove:
     bcc !done+              // fortfarande i luften
     lda tmp0
     sta M_Y,x
+    sta M_BASEY,x           // marken den står på
     lda #0
     sta M_VY,x
     dec M_TIMER,x
@@ -467,12 +501,9 @@ hopperMove:
 !done:
     rts
 !pit:
-    lda M_Y,x
-    cmp #PLAY_Y1
-    bcc !done-
-    lda #T_NONE
-    sta M_TYPE,x
-    rts
+    lda M_VY,x              // över en grop och på väg ned: har den ramlat?
+    bmi !done-
+    jmp pitCheck
 
 // Sökmina: glider långsamt mot skeppets höjd
 seekerMove:
@@ -649,6 +680,8 @@ spawnUpdate:
     rts
 
 spawnWalker:
+    lda #0                  // inte nere i en grop (se pitCheck)
+    sta M_PHASE,x
     lda phase
     cmp #PH_FLY
     bne !+
@@ -733,6 +766,7 @@ spawnFloater:
 spawnHopper:
     lda #0
     sta M_VY,x
+    sta M_PHASE,x           // inte nere i en grop (se pitCheck)
     lda #8
     sta M_TIMER,x
     lda #PLAY_Y0
@@ -780,6 +814,7 @@ placeRight:
     lda #0
     sta M_TIMER,x
     sta M_VY,x
+    sta M_BASEY,x           // (gående/hoppare: marken de står på)
     lda ringBase
     clc
     adc #40

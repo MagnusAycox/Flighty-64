@@ -57,8 +57,9 @@ start:
     jsr copyGfx
     jsr initSid
     jsr initVic
-    lda #MUSIC_SONG         // musiken (spelas från raster-avbrottet)
-    jsr MUSIC_INIT
+    lda #MUSIC_SONG_MENU    // musiken (spelas från raster-avbrottet)
+    ldx #21                 // (avbrotten är inte igång än)
+    jsr musicSet
 
     lda #$00                // båda joystickportarna som ingångar
     sta $dc02
@@ -454,6 +455,7 @@ setFlyColors:
 // -------------------------------------------------------------------
 startGame:
     jsr logoStop
+    jsr musicGame           // spellåten, kanal 3 till effekterna
     lda #0
     sta score
     sta score+1

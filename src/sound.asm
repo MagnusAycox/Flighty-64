@@ -1,5 +1,12 @@
 // ===================================================================
-// Ljudeffekter (SID). Musiken (music_data.asm) använder kanal 1 och 2,
+// Musiken (music/mighty_flighty.sid, två låtar):
+//   låt 1 under spelet, på kanal 1 och 2
+//   låt 2 på menyn, på alla tre kanalerna
+// Spelaren skriver till alla tre kanalerna varje bildruta, så dess
+// skrivningar går till skuggregister (MUSIC_SHADOW, se tools/sid2asm.py) och
+// musicOut kopierar kanal 1-2 (spelet) eller 1-3 (menyn) till SID:en.
+//
+// Ljudeffekter (SID). Under spelet har musiken kanal 1 och 2,
 // så alla effekter spelas på kanal 3. En effekt med högre prioritet
 // avbryts inte av en med lägre (ett skott klipper inte av ett dödsljud).
 // Volym och filter ($d415-$d418) sköts av musiken och rörs inte här.
@@ -8,6 +15,44 @@
 
 .const SID = $d400
 .const SFX_V = 14               // kanal 3: $d40e-$d414
+
+.const MUSIC_SONG_GAME = 0
+.const MUSIC_SONG_MENU = 1
+
+// musicMenu / musicGame: byt låt. Avbrotten stängs av en stund så att
+// MUSIC_PLAY inte körs mitt i MUSIC_INIT.
+musicMenu:
+    lda #MUSIC_SONG_MENU
+    ldx #21                 // kanal 1-3
+    bne musicStart
+musicGame:
+    lda #MUSIC_SONG_GAME
+    ldx #14                 // kanal 1-2, kanal 3 är effekternas
+musicStart:
+    sei
+    jsr musicSet
+    cli
+    rts
+
+// musicSet: A = låt, X = MUSIC_VOICES (14 eller 21). Nollställer
+// skuggregistren och kanal 3, så att menylåten inte lämnar kvar en ton
+// eller en pulsbredd som effekterna inte räknar med.
+musicSet:
+    stx MUSIC_VOICES
+    pha
+    ldx #20
+    lda #0
+!loop:
+    sta MUSIC_SHADOW,x
+    dex
+    bpl !loop-
+    sta SFX_TIMER
+    sta SID+SFX_V+4         // kanal 3: gate av
+    sta SID+SFX_V+2
+    lda #$08                // pulsbredd 50% på kanal 3
+    sta SID+SFX_V+3
+    pla
+    jmp MUSIC_INIT
 
 // Hela SID:en nollställs en gång vid start (före musikens init)
 initSid:

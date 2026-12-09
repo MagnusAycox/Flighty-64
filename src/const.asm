@@ -127,6 +127,7 @@
 .const T_HOPPER   = 6             // hoppar fram längs marken
 .const T_SEEKER   = 7             // flygande mina som söker sig mot skeppet
 .const T_BAR      = 8             // balk som glider upp och ned (går inte att skjuta)
+.const FELL_IN_PIT = $ff          // M_PHASE för gående/hoppare som ramlat ned i en grop
 .const NUM_TYPES  = 9
 
 // Skottriktningar (index i shotXXX-tabellerna)
@@ -162,7 +163,7 @@
                                   // (HUD:ens rad 1 slutar på linje 66, se tdRasterTop)
 .const TD_D016      = $18         // 40 kolumner, multicolor, ingen sidscroll
 .const TD_CR        = 8 + COL_BLACK   // färg-RAM: multicolor, svart
-.const TD_SCROLL_Y  = 120         // högre upp än så scrollar banan i stället
+.const TD_SCROLL_Y  = 136         // högre upp än så scrollar banan i stället
 .const TD_SHOTSTOP_FIRST = 196    // skott stannar mot sandsäckar, muren och porten
 .const TD_SHOTSTOP_END   = 240    // (tecken 196-239; träd och taggtråd släpper förbi)
 .const TD_MIN_X     = 24

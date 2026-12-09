@@ -50,6 +50,7 @@ showMenu:
     lda #ST_MENU
     sta gameState
     jsr buildLogoChars      // propellern i flygfasen lånar logons tecken
+    jsr musicMenu           // menylåten på alla tre kanalerna
     lda #0
     sta sprEnable
     sta $d015
