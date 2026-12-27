@@ -18,9 +18,7 @@
 //    följer grottan och glider mellan tak och golv.
 // ===================================================================
 
-.const PROP_CH0   = 128         // propellerns tecken (lånar logons tecken
-                                // 128-163, som byggs om när menyn visas)
-.const PROP_COLS  = 6
+// PROP_CH0, PROP_COLS och OB_MAX_MON står i const.asm
 .const PROP_GAP   = 8           // tunnelns öppning vid propellern (rader)
 .const BAR_GAP    = 11          // tunnelns öppning vid en balk (rader)
 .const BAR_H      = 6           // balkens höjd (pixlar)
@@ -28,7 +26,6 @@
 .const OB_TRAIL   = 4           // och efter
 .const OB_COOL    = 36          // kolumner mellan hindren (+ slump 0-15), så
                                 // att två propellrar aldrig syns samtidigt
-.const OB_MAX_MON = 3           // högst så många monster i hinder-vågorna
 .const PROP_RATE  = 4           // bildrutor mellan vinklarna: grovscrollen har
                                 // en cykel på 4 bildrutor (2 px/bildruta). Den
                                 // kopierar skärmen i två av dem och tar en ny

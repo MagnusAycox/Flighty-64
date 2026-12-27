@@ -16,9 +16,6 @@
 .const SID = $d400
 .const SFX_V = 14               // kanal 3: $d40e-$d414
 
-.const MUSIC_SONG_GAME = 0
-.const MUSIC_SONG_MENU = 1
-
 // musicMenu / musicGame: byt låt. Avbrotten stängs av en stund så att
 // MUSIC_PLAY inte körs mitt i MUSIC_INIT.
 musicMenu:

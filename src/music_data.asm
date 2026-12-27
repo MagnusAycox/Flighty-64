@@ -1,12 +1,8 @@
 // Genererad av tools/sid2asm.py från music/mighty_flighty.sid - ändra inte här.
+// Adresserna och storleken (MUSIC_LOAD m.fl.) skriver sid2asm.py till const.asm.
 // "Mighty Flighty" av Wolk//SoS//NOFX (2026), 2 låt(ar), startlåt 1
-.const MUSIC_LOAD = $ee00
-.const MUSIC_INIT = $ee00        // A = låtnummer (0 = första)
-.const MUSIC_PLAY = $ee03        // en gång per bildruta
 .const MUSIC_SONG = 0          // startlåten i SID-filen
 .const MUSIC_SONGS = 2
-.const MUSIC_SHADOW = $c1e0      // 21 byte: stämmornas register
-.const MUSIC_VOICES = $c1f5      // 14 = stämma 1-2 till SID:en, 21 = alla tre
 // Spelarens STA $d400-$d406,X går till MUSIC_SHADOW:
 //   $f16b: STA $d405,X
 //   $f171: STA $d406,X
@@ -16,7 +12,6 @@
 //   $f189: STA $d401,X
 //   $f192: STA $d404,X
 
-.const MUSIC_SIZE = $0e24
 .const MUSIC_END  = MUSIC_LOAD + MUSIC_SIZE
 
 // musicOut: skuggregistren till SID:en, en gång per bildruta efter
