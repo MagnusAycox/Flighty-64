@@ -4,8 +4,10 @@ Gör om en PSID-fil till assemblerdata som spelet kan inkludera.
 
   python3 tools/sid2asm.py music/mighty_flighty.sid src/music_data.asm [--shadow $c1e0] [--reloc $ee00]
 
-Filen får konstanterna MUSIC_LOAD/MUSIC_INIT/MUSIC_PLAY/MUSIC_END och
-lägger låten (spelaren + noterna) på sin egen adress med "* =".
+Filen lägger låten (spelaren + noterna) på sin egen adress med "* =".
+Konstanterna MUSIC_LOAD/SIZE/INIT/PLAY (och SHADOW/VOICES) används i filer
+som importeras före låten, så de uppdateras i const.asm i samma mapp:
+KickAssembler kräver att en .const är definierad innan den används.
 
 --reloc ADR: låten flyttas till ADR med tools/sidreloc.py (spelaren körs,
 adressbyten spåras, och den flyttade låten jämförs med originalet). Då
@@ -23,6 +25,7 @@ om spelaren skriver till stämma 3 varje bildruta. Volym och filter
 ($d415-$d418) skrivs fortfarande direkt.
 """
 import os
+import re
 import struct
 import sys
 
@@ -40,6 +43,19 @@ def find_voice_stores(body, load):
         sys.exit("hittade inte exakt en STA $d400-$d406,X per register: %s" %
                  ["$%04x: $d40%x" % (load + i, r) for i, r in out])
     return out
+
+
+def update_consts(path, values):
+    """Skriv nya värden på konstanterna i const.asm. Kommentarerna behålls."""
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
+    for name, value in values.items():
+        text, n = re.subn(r'(?m)^(\.const %s\s*=\s*)\$[0-9a-fA-F]+' % name,
+                          lambda m: '%s$%04x' % (m.group(1), value), text)
+        if n != 1:
+            sys.exit("%s ska definieras exakt en gång i %s (hittade %d)" % (name, path, n))
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write(text)
 
 
 def main():
@@ -78,18 +94,17 @@ def main():
             body[i + 1] = (shadow + r) & 0xff
             body[i + 2] = (shadow + r) >> 8
     end = load + len(body)
+    consts = {'MUSIC_LOAD': load, 'MUSIC_SIZE': len(body), 'MUSIC_INIT': init, 'MUSIC_PLAY': play}
+    if shadow is not None:
+        consts.update(MUSIC_SHADOW=shadow, MUSIC_VOICES=shadow + 21)
+    update_consts(os.path.join(os.path.dirname(os.path.abspath(dst)), 'const.asm'), consts)
     with open(dst, 'w', encoding='utf-8') as f:
         f.write("// Genererad av tools/sid2asm.py från %s - ändra inte här.\n" % src)
+        f.write("// Adresserna och storleken (MUSIC_LOAD m.fl.) skriver sid2asm.py till const.asm.\n")
         f.write("// \"%s\" av %s (%s), %d låt(ar), startlåt %d\n" % (name, author, released, songs, start))
-        f.write(".const MUSIC_LOAD = $%04x\n" % load)
-        f.write(".const MUSIC_INIT = $%04x        // A = låtnummer (0 = första)\n" % init)
-        f.write(".const MUSIC_PLAY = $%04x        // en gång per bildruta\n" % play)
         f.write(".const MUSIC_SONG = %d          // startlåten i SID-filen\n" % (start - 1))
         f.write(".const MUSIC_SONGS = %d\n" % songs)
         if shadow is not None:
-            f.write(".const MUSIC_SHADOW = $%04x      // 21 byte: stämmornas register\n" % shadow)
-            f.write(".const MUSIC_VOICES = $%04x      // 14 = stämma 1-2 till SID:en, 21 = alla tre\n"
-                    % (shadow + 21))
             f.write("// Spelarens STA $d400-$d406,X går till MUSIC_SHADOW:\n")
             for i, r in stores:
                 f.write("//   $%04x: STA $d40%x,X\n" % (load + i, r))
@@ -99,7 +114,6 @@ def main():
             for i in range(0, len(body), 16):
                 f.write("    .byte " + ", ".join("$%02x" % b for b in body[i:i + 16]) + "\n")
         else:
-            f.write(".const MUSIC_SIZE = $%04x\n" % len(body))
             f.write(".const MUSIC_END  = MUSIC_LOAD + MUSIC_SIZE\n")
         if shadow is not None:
             f.write("\n// musicOut: skuggregistren till SID:en, en gång per bildruta efter\n")

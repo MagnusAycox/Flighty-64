@@ -466,3 +466,23 @@
 .const PROP_LIST_LO = $e000       // 32 vinklar: teckenlistornas adresser (byggs av
 .const PROP_LIST_HI = $e020       // propInit i RAM:et under KERNAL, som är avslagen)
 .const PROP_LISTS  = $e040        // listorna, ca 3,5 kB
+
+// -------------------------------------------------------------------
+// Konstanter som hör till musiken och hindren men används i filer som
+// importeras före dem. KickAssembler kräver att en .const är definierad
+// innan den används, så de måste stå här.
+// -------------------------------------------------------------------
+.const PROP_CH0   = 128           // propellerns tecken (lånar logons tecken
+                                  // 128-163, som byggs om när menyn visas)
+.const PROP_COLS  = 6             // propellern är 6x6 tecken
+.const OB_MAX_MON = 3             // högst så många monster i hinder-vågorna
+
+.const MUSIC_SONG_GAME = 0        // låten under spelet
+.const MUSIC_SONG_MENU = 1        // låten på menyn
+// Värdena nedan skrivs av tools/sid2asm.py - ändra dem inte för hand.
+.const MUSIC_LOAD = $ee00         // hit kopieras musiken vid start
+.const MUSIC_SIZE = $0e24         // byte
+.const MUSIC_INIT = $ee00         // A = låtnummer (0 = första)
+.const MUSIC_PLAY = $ee03         // en gång per bildruta
+.const MUSIC_SHADOW = $c1e0       // 21 byte: stämmornas register
+.const MUSIC_VOICES = $c1f5       // 14 = stämma 1-2 till SID:en, 21 = alla tre
