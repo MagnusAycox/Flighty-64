@@ -279,6 +279,9 @@ def main():
     ap.add_argument('--vice', default=shutil.which('x64sc') or 'x64sc',
                     help='sökväg till x64sc')
     ap.add_argument('--ffmpeg', default='ffmpeg')
+    ap.add_argument('--sounddev', default='dx' if os.name == 'nt' else 'sdl',
+                    help="VICE:s ljudenhet (t.ex. pulse, alsa; wav om datorn saknar ljud - "
+                         "då hörs inget men ljudet spelas ändå in)")
     ap.add_argument('--out', default=os.path.join(ROOT, 'build', 'video', 'flighty64.mp4'))
     ap.add_argument('--scale', type=int, default=3, help='förstoring (heltal, skarpa pixlar)')
     ap.add_argument('--menu-sec', type=float, default=10)
@@ -312,8 +315,11 @@ def main():
                            '-framerate', '%d/%d' % (FPS_NUM, FPS_DEN), '-i', '-',
                            '-c:v', 'libx264', '-preset', 'ultrafast', '-qp', '0', raw],
                           stdin=subprocess.PIPE)
-    cmd = [a.vice, '-default', '-sounddev', 'dx' if os.name == 'nt' else 'sdl',
-           '-soundrecdev', 'wav', '-soundrecarg', wav,
+    # wav som ljudenhet: inget hörs, men allt skrivs till filen (för datorer
+    # utan ljudkort; med dummy får inspelningen inga ljudprover)
+    snd = (['-sounddev', 'wav', '-soundarg', wav] if a.sounddev == 'wav' else
+           ['-sounddev', a.sounddev, '-soundrecdev', 'wav', '-soundrecarg', wav])
+    cmd = [a.vice, '-default'] + snd + [
            '-autostartprgmode', '1', '+drive8truedrive',
            '-binarymonitor', '-binarymonitoraddress', 'ip4://127.0.0.1:%d' % PORT,
            '-autostart', prg]
