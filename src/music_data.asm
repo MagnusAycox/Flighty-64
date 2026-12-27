@@ -1,80 +1,114 @@
 // Genererad av tools/sid2asm.py från music/mighty_flighty.sid - ändra inte här.
 // "Mighty Flighty" av Wolk//SoS//NOFX (2026), 2 låt(ar), startlåt 1
-.const MUSIC_LOAD = $1000
-.const MUSIC_INIT = $1000        // A = låtnummer (0 = första)
-.const MUSIC_PLAY = $1003        // en gång per bildruta
+.const MUSIC_LOAD = $ee00
+.const MUSIC_INIT = $ee00        // A = låtnummer (0 = första)
+.const MUSIC_PLAY = $ee03        // en gång per bildruta
 .const MUSIC_SONG = 0          // startlåten i SID-filen
 .const MUSIC_SONGS = 2
 .const MUSIC_SHADOW = $c1e0      // 21 byte: stämmornas register
 .const MUSIC_VOICES = $c1f5      // 14 = stämma 1-2 till SID:en, 21 = alla tre
 // Spelarens STA $d400-$d406,X går till MUSIC_SHADOW:
-//   $136b: STA $d405,X
-//   $1371: STA $d406,X
-//   $1377: STA $d402,X
-//   $137d: STA $d403,X
-//   $1383: STA $d400,X
-//   $1389: STA $d401,X
-//   $1392: STA $d404,X
+//   $f16b: STA $d405,X
+//   $f171: STA $d406,X
+//   $f177: STA $d402,X
+//   $f17d: STA $d403,X
+//   $f183: STA $d400,X
+//   $f189: STA $d401,X
+//   $f192: STA $d404,X
 
-* = MUSIC_LOAD "Musik"
-    .byte $4c, $e9, $10, $4c, $f7, $10, $4c, $f3, $10, $40, $46, $46, $4d, $4d, $57, $57
+.const MUSIC_SIZE = $0e24
+.const MUSIC_END  = MUSIC_LOAD + MUSIC_SIZE
+
+// musicOut: skuggregistren till SID:en, en gång per bildruta efter
+// MUSIC_PLAY. Det är musiken som skriver (tools/emu.py räknar
+// skrivningar mellan musicOut och musicOutEnd som musikens).
+musicOut:
+    ldx #0
+!voice:
+    lda MUSIC_SHADOW+5,x
+    sta $d405,x
+    lda MUSIC_SHADOW+6,x
+    sta $d406,x
+    lda MUSIC_SHADOW+2,x
+    sta $d402,x
+    lda MUSIC_SHADOW+3,x
+    sta $d403,x
+    lda MUSIC_SHADOW+0,x
+    sta $d400,x
+    lda MUSIC_SHADOW+1,x
+    sta $d401,x
+    lda MUSIC_SHADOW+4,x
+    sta $d404,x
+    txa
+    clc
+    adc #7
+    tax
+    cpx MUSIC_VOICES
+    bcc !voice-
+    rts
+musicOutEnd:
+
+// Låten, flyttad till MUSIC_LOAD. Kopieras dit vid start (copyMusic) och
+// får därför ligga sist i programmet, även ovanför $8000.
+musicData:
+    .byte $4c, $e9, $ee, $4c, $f7, $ee, $4c, $f3, $10, $40, $46, $46, $4d, $4d, $57, $57
     .byte $5b, $5b, $5b, $5b, $5b, $64, $64, $64, $64, $74, $9b, $9b, $98, $7b, $08, $05
     .byte $57, $6f, $6c, $6b, $2f, $2f, $53, $6f, $53, $2f, $2f, $4e, $4f, $46, $58, $20
     .byte $20, $20, $20, $20, $20, $20, $20, $20, $20, $20, $20, $20, $20, $20, $20, $20
-    .byte $b9, $42, $15, $4c, $4d, $10, $a8, $a9, $00, $9d, $d5, $13, $98, $9d, $ac, $13
-    .byte $bd, $9b, $13, $9d, $ab, $13, $60, $9d, $eb, $13, $60, $8d, $81, $11, $d0, $03
-    .byte $8d, $33, $11, $60, $8d, $c2, $13, $8d, $c9, $13, $8d, $d0, $13, $60, $de, $d6
-    .byte $13, $4c, $9b, $12, $f0, $fb, $bd, $d6, $13, $d0, $f3, $a9, $00, $85, $fe, $bd
-    .byte $d5, $13, $30, $09, $d9, $07, $16, $90, $05, $f0, $02, $49, $ff, $18, $69, $02
-    .byte $9d, $d5, $13, $4a, $90, $26, $b0, $3b, $98, $f0, $48, $b9, $07, $16, $85, $fe
+    .byte $b9, $42, $f3, $4c, $4d, $ee, $a8, $a9, $00, $9d, $d5, $13, $98, $9d, $ac, $f1
+    .byte $bd, $9b, $f1, $9d, $ab, $f1, $60, $9d, $eb, $f1, $60, $8d, $81, $ef, $d0, $03
+    .byte $8d, $33, $ef, $60, $8d, $c2, $f1, $8d, $c9, $f1, $8d, $d0, $f1, $60, $de, $d6
+    .byte $13, $4c, $9b, $f0, $f0, $fb, $bd, $d6, $f1, $d0, $f3, $a9, $00, $85, $fe, $bd
+    .byte $d5, $f1, $30, $09, $d9, $07, $f4, $90, $05, $f0, $02, $49, $ff, $18, $69, $02
+    .byte $9d, $d5, $f1, $4a, $90, $26, $b0, $3b, $98, $f0, $48, $b9, $07, $16, $85, $fe
     .byte $38, $bc, $c4, $13, $bd, $d8, $13, $f9, $f4, $13, $48, $bd, $d9, $13, $f9, $49
-    .byte $14, $a8, $68, $b0, $17, $65, $fd, $98, $65, $fe, $10, $27, $bd, $d8, $13, $65
-    .byte $fd, $9d, $d8, $13, $bd, $d9, $13, $65, $fe, $4c, $98, $12, $e5, $fd, $98, $e5
-    .byte $fe, $30, $10, $bd, $d8, $13, $e5, $fd, $9d, $d8, $13, $bd, $d9, $13, $e5, $fe
-    .byte $4c, $98, $12, $bc, $c4, $13, $4c, $8a, $12, $8d, $ee, $10, $0a, $69, $00, $8d
-    .byte $fa, $10, $60, $8d, $88, $11, $60, $a2, $00, $a0, $00, $30, $35, $8a, $a2, $29
-    .byte $9d, $96, $13, $ca, $10, $fa, $8d, $15, $d4, $8d, $81, $11, $8d, $33, $11, $8e
-    .byte $fa, $10, $aa, $20, $1d, $11, $a2, $07, $20, $1d, $11, $a2, $0e, $98, $c8, $9d
-    .byte $c0, $13, $a9, $05, $9d, $c2, $13, $a9, $01, $9d, $c3, $13, $9d, $c5, $13, $4c
-    .byte $8c, $13, $a0, $00, $f0, $45, $a9, $00, $d0, $23, $b9, $cc, $15, $f0, $12, $10
-    .byte $19, $0a, $8d, $86, $11, $b9, $e9, $15, $8d, $81, $11, $b9, $cd, $15, $d0, $1f
-    .byte $c8, $b9, $e9, $15, $8d, $7c, $11, $4c, $6c, $11, $8d, $37, $11, $b9, $e9, $15
-    .byte $18, $6d, $7c, $11, $8d, $7c, $11, $ce, $37, $11, $d0, $11, $b9, $cd, $15, $c9
-    .byte $ff, $c8, $98, $90, $03, $b9, $e9, $15, $8d, $33, $11, $a9, $00, $8d, $16, $d4
-    .byte $a9, $00, $8d, $17, $d4, $a9, $00, $09, $0f, $8d, $18, $d4, $20, $96, $11, $a2
-    .byte $07, $20, $96, $11, $a2, $0e, $de, $c3, $13, $f0, $0b, $10, $06, $bd, $c2, $13
-    .byte $9d, $c3, $13, $4c, $47, $12, $bc, $9b, $13, $b9, $09, $10, $8d, $3c, $12, $8d
-    .byte $45, $12, $bd, $99, $13, $d0, $24, $bc, $c0, $13, $b9, $a9, $14, $85, $fd, $b9
-    .byte $af, $14, $85, $fe, $bc, $96, $13, $b1, $fd, $c9, $ff, $90, $06, $c8, $b1, $fd
-    .byte $a8, $b1, $fd, $9d, $c1, $13, $c8, $98, $9d, $96, $13, $bc, $c5, $13, $bd, $ad
-    .byte $13, $f0, $5e, $38, $e9, $60, $9d, $c4, $13, $a9, $00, $9d, $ab, $13, $9d, $ad
-    .byte $13, $b9, $4c, $15, $9d, $d6, $13, $b9, $42, $15, $9d, $ac, $13, $bd, $9b, $13
-    .byte $c9, $03, $f0, $3d, $a9, $09, $9d, $af, $13, $fe, $c6, $13, $b9, $2e, $15, $f0
-    .byte $08, $9d, $b0, $13, $a9, $00, $9d, $b1, $13, $b9, $38, $15, $f0, $08, $8d, $33
-    .byte $11, $a9, $00, $8d, $37, $11, $b9, $24, $15, $9d, $ae, $13, $b9, $1a, $15, $9d
-    .byte $eb, $13, $b9, $10, $15, $9d, $ea, $13, $bd, $9c, $13, $20, $40, $10, $4c, $68
-    .byte $13, $bd, $9c, $13, $20, $40, $10, $bc, $ae, $13, $f0, $1d, $b9, $56, $15, $f0
-    .byte $03, $9d, $af, $13, $b9, $57, $15, $c9, $ff, $c8, $98, $90, $04, $18, $b9, $76
-    .byte $15, $9d, $ae, $13, $b9, $75, $15, $d0, $19, $bd, $c3, $13, $f0, $30, $bc, $ab
-    .byte $13, $b9, $19, $10, $8d, $80, $12, $bc, $ac, $13, $b9, $0b, $16, $85, $fd, $4c
-    .byte $74, $10, $10, $05, $7d, $c4, $13, $29, $7f, $a8, $a9, $00, $9d, $d5, $13, $b9
-    .byte $f4, $13, $9d, $d8, $13, $b9, $49, $14, $9d, $d9, $13, $bd, $c3, $13, $c9, $02
-    .byte $f0, $4e, $bc, $b0, $13, $f0, $46, $1d, $99, $13, $f0, $41, $bd, $b1, $13, $d0
-    .byte $14, $b9, $96, $15, $10, $0c, $9d, $db, $13, $b9, $b1, $15, $9d, $da, $13, $4c
-    .byte $de, $12, $9d, $b1, $13, $b9, $b1, $15, $18, $10, $03, $de, $db, $13, $7d, $da
-    .byte $13, $9d, $da, $13, $90, $03, $fe, $db, $13, $de, $b1, $13, $d0, $0f, $b9, $97
-    .byte $15, $c9, $ff, $c8, $98, $90, $03, $b9, $b1, $15, $9d, $b0, $13, $4c, $68, $13
-    .byte $bc, $c1, $13, $b9, $b5, $14, $85, $fd, $b9, $e3, $14, $85, $fe, $bc, $99, $13
+    .byte $14, $a8, $68, $b0, $17, $65, $fd, $98, $65, $fe, $10, $27, $bd, $d8, $f1, $65
+    .byte $fd, $9d, $d8, $f1, $bd, $d9, $f1, $65, $fe, $4c, $98, $f0, $e5, $fd, $98, $e5
+    .byte $fe, $30, $10, $bd, $d8, $f1, $e5, $fd, $9d, $d8, $f1, $bd, $d9, $f1, $e5, $fe
+    .byte $4c, $98, $f0, $bc, $c4, $f1, $4c, $8a, $f0, $8d, $ee, $ee, $0a, $69, $00, $8d
+    .byte $fa, $ee, $60, $8d, $88, $11, $60, $a2, $00, $a0, $00, $30, $35, $8a, $a2, $29
+    .byte $9d, $96, $f1, $ca, $10, $fa, $8d, $15, $d4, $8d, $81, $ef, $8d, $33, $ef, $8e
+    .byte $fa, $ee, $aa, $20, $1d, $ef, $a2, $07, $20, $1d, $ef, $a2, $0e, $98, $c8, $9d
+    .byte $c0, $f1, $a9, $05, $9d, $c2, $f1, $a9, $01, $9d, $c3, $f1, $9d, $c5, $f1, $4c
+    .byte $8c, $f1, $a0, $00, $f0, $45, $a9, $00, $d0, $23, $b9, $cc, $f3, $f0, $12, $10
+    .byte $19, $0a, $8d, $86, $ef, $b9, $e9, $f3, $8d, $81, $ef, $b9, $cd, $f3, $d0, $1f
+    .byte $c8, $b9, $e9, $f3, $8d, $7c, $ef, $4c, $6c, $ef, $8d, $37, $ef, $b9, $e9, $f3
+    .byte $18, $6d, $7c, $ef, $8d, $7c, $ef, $ce, $37, $ef, $d0, $11, $b9, $cd, $f3, $c9
+    .byte $ff, $c8, $98, $90, $03, $b9, $e9, $f3, $8d, $33, $ef, $a9, $00, $8d, $16, $d4
+    .byte $a9, $00, $8d, $17, $d4, $a9, $00, $09, $0f, $8d, $18, $d4, $20, $96, $ef, $a2
+    .byte $07, $20, $96, $ef, $a2, $0e, $de, $c3, $f1, $f0, $0b, $10, $06, $bd, $c2, $f1
+    .byte $9d, $c3, $f1, $4c, $47, $f0, $bc, $9b, $f1, $b9, $09, $ee, $8d, $3c, $f0, $8d
+    .byte $45, $f0, $bd, $99, $f1, $d0, $24, $bc, $c0, $f1, $b9, $a9, $f2, $85, $fd, $b9
+    .byte $af, $f2, $85, $fe, $bc, $96, $f1, $b1, $fd, $c9, $ff, $90, $06, $c8, $b1, $fd
+    .byte $a8, $b1, $fd, $9d, $c1, $f1, $c8, $98, $9d, $96, $f1, $bc, $c5, $f1, $bd, $ad
+    .byte $f1, $f0, $5e, $38, $e9, $60, $9d, $c4, $f1, $a9, $00, $9d, $ab, $f1, $9d, $ad
+    .byte $f1, $b9, $4c, $f3, $9d, $d6, $f1, $b9, $42, $f3, $9d, $ac, $f1, $bd, $9b, $f1
+    .byte $c9, $03, $f0, $3d, $a9, $09, $9d, $af, $f1, $fe, $c6, $f1, $b9, $2e, $f3, $f0
+    .byte $08, $9d, $b0, $f1, $a9, $00, $9d, $b1, $f1, $b9, $38, $f3, $f0, $08, $8d, $33
+    .byte $ef, $a9, $00, $8d, $37, $ef, $b9, $24, $f3, $9d, $ae, $f1, $b9, $1a, $f3, $9d
+    .byte $eb, $f1, $b9, $10, $f3, $9d, $ea, $f1, $bd, $9c, $f1, $20, $40, $ee, $4c, $68
+    .byte $f1, $bd, $9c, $f1, $20, $40, $ee, $bc, $ae, $f1, $f0, $1d, $b9, $56, $f3, $f0
+    .byte $03, $9d, $af, $f1, $b9, $57, $f3, $c9, $ff, $c8, $98, $90, $04, $18, $b9, $76
+    .byte $f3, $9d, $ae, $f1, $b9, $75, $f3, $d0, $19, $bd, $c3, $f1, $f0, $30, $bc, $ab
+    .byte $f1, $b9, $19, $ee, $8d, $80, $f0, $bc, $ac, $f1, $b9, $0b, $f4, $85, $fd, $4c
+    .byte $74, $ee, $10, $05, $7d, $c4, $f1, $29, $7f, $a8, $a9, $00, $9d, $d5, $f1, $b9
+    .byte $f4, $f1, $9d, $d8, $f1, $b9, $49, $f2, $9d, $d9, $f1, $bd, $c3, $f1, $c9, $02
+    .byte $f0, $4e, $bc, $b0, $f1, $f0, $46, $1d, $99, $f1, $f0, $41, $bd, $b1, $f1, $d0
+    .byte $14, $b9, $96, $f3, $10, $0c, $9d, $db, $f1, $b9, $b1, $f3, $9d, $da, $f1, $4c
+    .byte $de, $f0, $9d, $b1, $f1, $b9, $b1, $f3, $18, $10, $03, $de, $db, $f1, $7d, $da
+    .byte $f1, $9d, $da, $f1, $90, $03, $fe, $db, $f1, $de, $b1, $f1, $d0, $0f, $b9, $97
+    .byte $f3, $c9, $ff, $c8, $98, $90, $03, $b9, $b1, $f3, $9d, $b0, $f1, $4c, $68, $f1
+    .byte $bc, $c1, $f1, $b9, $b5, $f2, $85, $fd, $b9, $e3, $f2, $85, $fe, $bc, $99, $f1
     .byte $b1, $fd, $c9, $40, $90, $18, $c9, $60, $90, $1e, $c9, $c0, $90, $2e, $bd, $9a
-    .byte $13, $d0, $02, $b1, $fd, $69, $00, $9d, $9a, $13, $f0, $43, $d0, $4a, $9d, $c5
-    .byte $13, $c8, $b1, $fd, $c9, $60, $b0, $14, $c9, $50, $29, $0f, $9d, $9b, $13, $f0
-    .byte $06, $c8, $b1, $fd, $9d, $9c, $13, $b0, $26, $c8, $b1, $fd, $c9, $bd, $90, $06
-    .byte $f0, $1d, $09, $f0, $d0, $16, $9d, $ad, $13, $bd, $9b, $13, $c9, $03, $f0, $0f
-    .byte $a9, $00, $9d, $eb, $13, $a9, $0f, $9d, $ea, $13, $a9, $fe, $9d, $c6, $13, $c8
-    .byte $b1, $fd, $f0, $01, $98, $9d, $99, $13, $bd, $ea, $13, $9d, $e5, $c1, $bd, $eb
-    .byte $13, $9d, $e6, $c1, $bd, $da, $13, $9d, $e2, $c1, $bd, $db, $13, $9d, $e3, $c1
-    .byte $bd, $d8, $13, $9d, $e0, $c1, $bd, $d9, $13, $9d, $e1, $c1, $bd, $af, $13, $3d
-    .byte $c6, $13, $9d, $e4, $c1, $60, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
+    .byte $f1, $d0, $02, $b1, $fd, $69, $00, $9d, $9a, $f1, $f0, $43, $d0, $4a, $9d, $c5
+    .byte $f1, $c8, $b1, $fd, $c9, $60, $b0, $14, $c9, $50, $29, $0f, $9d, $9b, $f1, $f0
+    .byte $06, $c8, $b1, $fd, $9d, $9c, $f1, $b0, $26, $c8, $b1, $fd, $c9, $bd, $90, $06
+    .byte $f0, $1d, $09, $f0, $d0, $16, $9d, $ad, $f1, $bd, $9b, $f1, $c9, $03, $f0, $0f
+    .byte $a9, $00, $9d, $eb, $f1, $a9, $0f, $9d, $ea, $f1, $a9, $fe, $9d, $c6, $f1, $c8
+    .byte $b1, $fd, $f0, $01, $98, $9d, $99, $f1, $bd, $ea, $f1, $9d, $e5, $c1, $bd, $eb
+    .byte $f1, $9d, $e6, $c1, $bd, $da, $f1, $9d, $e2, $c1, $bd, $db, $f1, $9d, $e3, $c1
+    .byte $bd, $d8, $f1, $9d, $e0, $c1, $bd, $d9, $f1, $9d, $e1, $c1, $bd, $af, $f1, $3d
+    .byte $c6, $f1, $9d, $e4, $c1, $60, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
     .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
     .byte $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00, $00
     .byte $00, $00, $00, $00, $00, $01, $fe, $01, $00, $00, $00, $00, $01, $fe, $02, $00
@@ -91,14 +125,14 @@
     .byte $0a, $0a, $0b, $0c, $0d, $0d, $0e, $0f, $10, $11, $12, $13, $14, $15, $17, $18
     .byte $1a, $1b, $1d, $1f, $20, $22, $24, $27, $29, $2b, $2e, $31, $34, $37, $3a, $3e
     .byte $41, $45, $49, $4e, $52, $57, $5c, $62, $68, $6e, $75, $7c, $83, $8b, $93, $9c
-    .byte $a5, $af, $b9, $c4, $d0, $dd, $ea, $f8, $ff, $0f, $31, $53, $75, $91, $ad, $16
-    .byte $16, $16, $16, $16, $16, $c9, $0d, $12, $15, $67, $73, $c6, $18, $5a, $9c, $fe
+    .byte $a5, $af, $b9, $c4, $d0, $dd, $ea, $f8, $ff, $0f, $31, $53, $75, $91, $ad, $f4
+    .byte $f4, $f4, $f4, $f4, $f4, $c9, $0d, $12, $15, $67, $73, $c6, $18, $5a, $9c, $fe
     .byte $2d, $52, $80, $bd, $01, $45, $89, $ac, $de, $07, $30, $4b, $7f, $86, $8f, $98
     .byte $a1, $db, $28, $75, $af, $c2, $05, $22, $35, $52, $59, $62, $6b, $74, $80, $8e
-    .byte $9d, $a6, $ef, $16, $17, $17, $17, $17, $17, $17, $18, $18, $18, $18, $19, $19
-    .byte $19, $19, $1a, $1a, $1a, $1a, $1a, $1b, $1b, $1b, $1b, $1b, $1b, $1b, $1b, $1b
-    .byte $1c, $1c, $1c, $1c, $1d, $1d, $1d, $1d, $1d, $1d, $1d, $1d, $1d, $1d, $1d, $1d
-    .byte $1d, $00, $06, $03, $02, $37, $02, $00, $00, $00, $6c, $c5, $98, $68, $da, $89
+    .byte $9d, $a6, $ef, $f4, $f5, $f5, $f5, $f5, $f5, $f5, $f6, $f6, $f6, $f6, $f7, $f7
+    .byte $f7, $f7, $f8, $f8, $f8, $f8, $f8, $f9, $f9, $f9, $f9, $f9, $f9, $f9, $f9, $f9
+    .byte $fa, $fa, $fa, $fa, $fb, $fb, $fb, $fb, $fb, $fb, $fb, $fb, $fb, $fb, $fb, $fb
+    .byte $fb, $00, $06, $03, $02, $37, $02, $00, $00, $00, $6c, $c5, $98, $68, $da, $89
     .byte $78, $aa, $ae, $a7, $00, $19, $08, $03, $01, $01, $1c, $0d, $16, $01, $1f, $0f
     .byte $06, $04, $01, $18, $14, $0c, $00, $11, $00, $00, $0f, $07, $01, $00, $00, $1a
     .byte $00, $00, $00, $01, $00, $00, $00, $00, $00, $00, $01, $00, $00, $00, $00, $00
@@ -244,32 +278,4 @@
     .byte $93, $97, $9c, $90, $93, $97, $9c, $90, $93, $97, $9c, $50, $f5, $92, $43, $00
     .byte $95, $9a, $9e, $92, $95, $9a, $9e, $92, $95, $9a, $9e, $92, $95, $9a, $9e, $92
     .byte $95, $9a, $9e, $00
-
-// musicOut: skuggregistren till SID:en, en gång per bildruta efter
-// MUSIC_PLAY. Ligger i musikens segment: det är musiken som skriver.
-musicOut:
-    ldx #0
-!voice:
-    lda MUSIC_SHADOW+5,x
-    sta $d405,x
-    lda MUSIC_SHADOW+6,x
-    sta $d406,x
-    lda MUSIC_SHADOW+2,x
-    sta $d402,x
-    lda MUSIC_SHADOW+3,x
-    sta $d403,x
-    lda MUSIC_SHADOW+0,x
-    sta $d400,x
-    lda MUSIC_SHADOW+1,x
-    sta $d401,x
-    lda MUSIC_SHADOW+4,x
-    sta $d404,x
-    txa
-    clc
-    adc #7
-    tax
-    cpx MUSIC_VOICES
-    bcc !voice-
-    rts
-
-MUSIC_END:                      // första lediga byte efter musiken
+musicDataEnd:

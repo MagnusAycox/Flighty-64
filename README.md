@@ -325,7 +325,8 @@ tools/
   vice_test.py    Samma genomspelning i riktiga VICE via den binära monitorn
   vice_video.py   Botarna spelar i VICE och skriptet spelar in en video (MP4) med bild och ljud
   get_openroms.sh Hämtar fria C64-ROM:ar (MEGA65 Open ROMs) för VICE-testet
-  sid2asm.py      Gör om en SID-fil till src/music_data.asm (--shadow: skuggregister, se Musik och ljud)
+  sid2asm.py      Gör om en SID-fil till src/music_data.asm (--shadow: skuggregister, --reloc: flytta låten)
+  sidreloc.py     Flyttar en SID-låt till en annan adress och kontrollerar att den låter likadant
 music/
   mighty_flighty.sid  Musiken av Wolk//SoS//NOFX (GoatTracker 2): spellåten och menylåten
 build.sh          Bygger med KickAssembler
@@ -351,8 +352,7 @@ räknas ut automatiskt från bilderna.
 | Adress        | Innehåll                                                   |
 |---------------|------------------------------------------------------------|
 | `$0801-$080c` | BASIC-rad (`SYS`)                                          |
-| `$1000-$1e5a` | Musiken: GoatTracker-spelaren, de två låtarna och `musicOut` (zero page `$fd-$fe`) |
-| `$1e5b-$7fff` | Programkod och grafikdata (källa)                          |
+| `$080d-$7fff` | Programkod och grafikdata (källa). Musiken ligger sist i programfilen och får sträcka sig förbi `$8000` (den kopieras bort först av allt) |
 | `$8000-$83ff` | Skärm A (VIC-bank 2)                                       |
 | `$8400-$87ff` | Skärm B                                                    |
 | `$8800-$8fff` | Teckenset: 0-63 från ROM, 64-72 grottan, 88-119 och 192-239 nivå 3 |
@@ -364,9 +364,13 @@ räknas ut automatiskt från bilderna.
 | `$c200-$cbff` | Nivå 3: banan, 64 rader x 40 tecken (ringbuffert)          |
 | `$cc00-$ccff` | Nivå 3: multiplexerns tabeller                             |
 | `$cd00-$cd8f` | Nivå 3: soldater, fiendeskott, explosioner                 |
+| `$e000-$edff` | Propellrarnas teckenlistor (RAM under KERNAL, byggs vid start) |
+| `$ee00-$fc23` | Musiken: GoatTracker-spelaren och de två låtarna (RAM under KERNAL, kopieras dit vid start; zero page `$fd-$fe`) |
 
 Grafiken ligger i VIC-bank 2 (`$dd00`). Programfilen blir då sammanhängande
-utan tomrum, och koden har plats ända upp till `$7fff`. BASIC- och KERNAL-ROM
+utan tomrum, och koden har plats ända upp till `$7fff`. `smoke_test.py`
+kontrollerar att kod och grafik slutar under `$8000`, att musiken inte skrivs
+över vid starten och att propellrarnas listor inte når in i den. BASIC- och KERNAL-ROM
 stängs av (`$01 = $35`), så spelet har hela zero page och egna
 avbrottsvektorer på `$fffa-$ffff`.
 
@@ -398,13 +402,26 @@ avbrottsvektorer på `$fffa-$ffff`.
   SID-filen har två låtar: **låt 1 spelas under spelet** (på kanal 1 och 2)
   och **låt 2 på menyn** (på alla tre kanalerna). Den ligger i
   `music/mighty_flighty.sid` och görs om till `src/music_data.asm` med
-  `tools/sid2asm.py music/mighty_flighty.sid src/music_data.asm --shadow $c1e0`.
-  Spelaren och låtarna måste ligga på `$1000`, där de exporterades, så
-  programkoden börjar efter dem.
+  `tools/sid2asm.py music/mighty_flighty.sid src/music_data.asm --shadow $c1e0 --reloc $ee00`.
+* **Musiken är flyttad** från `$1000`, där den exporterades, till RAM:et
+  under KERNAL (`$ee00`). Det gör `tools/sidreloc.py` (anropas av
+  `sid2asm.py --reloc`): spelaren körs i en 6502-emulator, och för varje byte
+  i register, minne och stack hålls reda på varifrån den lästes. När en
+  adress in i låten används (operanden i en instruktion, även en som
+  spelaren skrivit själv, pekaren vid `(zp),Y`, `JMP ()` och `RTS`) markeras
+  byten som blev adressens höga del. Låten flyttas ett jämnt antal sidor, så
+  bara de 218 höga adressbyten ändras. Sedan körs den flyttade låten bredvid
+  originalet, och varje skrivning till SID:en jämförs bildruta för bildruta
+  (20 000 bildrutor per låt, ca 6,5 minuter). Skiljer sig något, eller går
+  en adress inte att spåra, avbryts flytten.
+* Låten ligger sist i programfilen (`musicData`) och kopieras till `$ee00`
+  först av allt vid start (`copyMusic`), innan teckensetet och grafiken
+  kopieras in. Därför får den sträcka sig in i grafikens område vid
+  laddningen, och bara kod och grafik behöver rymmas under `$8000`.
 * Spelaren skriver till alla tre kanalernas register varje bildruta, även i
   låt 1 som inte spelar något på kanal 3. Därför styr `sid2asm.py` om
   spelarens sju `STA $d400-$d406,X` till skuggregister (`$c1e0`, 21 byte),
-  och `musicOut` (som läggs efter låten) kopierar dem till SID:en efter
+  och `musicOut` (som ligger bland den vanliga koden) kopierar dem till SID:en efter
   varje `MUSIC_PLAY`: kanal 1-2 under spelet, kanal 1-3 på menyn. Volym och
   filter skrivs direkt. Byter man låt (`musicMenu`/`musicGame`) nollställs
   skuggregistren och kanal 3.

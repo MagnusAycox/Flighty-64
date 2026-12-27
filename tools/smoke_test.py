@@ -604,6 +604,37 @@ def test_mux(c, shots=None):
     print("nivå 3: multiplexern visar %d sprites, %d av dem via raster-avbrott" % (vs, mp))
 
 
+def test_memory():
+    """Minnet: kod och grafik under $8000 (musiken ligger sist i programmet
+    och får sträcka sig förbi, den kopieras till MUSIC_LOAD under KERNAL
+    först av allt). Efter starten ska musiken ligga orörd där, och
+    propellrarnas listor ($e000-) får inte nå in i den."""
+    with open(PRG, 'rb') as f:
+        prg = f.read()
+    end = 0x0801 + len(prg) - 2
+    c = emu.load(PRG, SYM)
+    md, load, size = addr(c, 'musicData'), addr(c, 'MUSIC_LOAD'), addr(c, 'MUSIC_SIZE')
+    assert md <= 0x8000, "kod och grafik ($%04x) går in i grafiken på $8000" % md
+    assert end <= 0xd000, "programmet ($%04x) går in i I/O-området på $d000" % end
+    src = prg[2 + md - 0x0801: 2 + md - 0x0801 + size]
+    # kör starten (avbrotten är av) tills propInit har byggt listorna, innan
+    # musiken har initierats och spelats (spelaren skriver i sitt eget minne)
+    pi = addr(c, 'propInit')
+    call = bytes([0x20, pi & 255, pi >> 8])
+    at = prg.index(call, 2 + addr(c, 'start') - 0x0801) - 2 + 0x0801 + 3
+    for _ in range(3000000):
+        if c.mpu.pc == at:
+            break
+        c.mpu.step()
+    assert c.mpu.pc == at, "starten kom aldrig förbi propInit"
+    lists_end = peek(c, 'memDst') | peek(c, 'memDst', 1) << 8
+    assert bytes(c.ram[load:load + size]) == src, "musiken på $%04x skrevs över vid starten" % load
+    assert lists_end <= load, "propellerlistorna ($%04x) når in i musiken" % lists_end
+    print("minne: kod+grafik slutar på $%04x (%d byte kvar under $8000), musiken $%04x-$%04x, "
+          "propellerlistorna slutar på $%04x" % (md - 1, 0x8000 - md, load, load + size - 1,
+                                                  lists_end - 1))
+
+
 def test_extra_life():
     """Extraliv vid 1000, 5000 och sedan var 5000:e poäng, högst 9 liv."""
     c = emu.load(PRG, SYM)
@@ -955,10 +986,7 @@ def main():
                         os.path.join(ROOT, 'src', 'main.asm'), '-o', PRG, '--sym', SYM])
     if r.returncode:
         sys.exit("Bygget misslyckades")
-    with open(PRG, 'rb') as f:
-        end = 0x0801 + len(f.read()) - 2
-    assert end <= 0x8000, "programmet ($%04x) går in i grafiken på $8000" % end
-    print("programmet slutar på $%04x (%d byte kvar under $8000)" % (end - 1, 0x8000 - end))
+    test_memory()
     test_extra_life()
     test_keys()
     test_ship_waits()

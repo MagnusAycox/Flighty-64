@@ -3,7 +3,8 @@
 // ===================================================================
 //
 // Minneskarta:
-//   $0801-$7fff  BASIC-start, programkod och grafikdata (källa)
+//   $0801-$7fff  BASIC-start, programkod och grafikdata (källa); musiken
+//                ligger sist i programfilen och får gå förbi $8000
 //   VIC-bank 2 ($8000-$bfff):
 //   $8000-$83ff  Skärm A (dubbelbuffring)
 //   $8400-$87ff  Skärm B (dubbelbuffring)
@@ -13,6 +14,7 @@
 //   $bfff        "Tomgångsbyte" som VIC visar mellan rader (= 0)
 //   $c000-$cbff  Variabler/tabeller som inte behöver laddas
 //   $e000-$edff  Propellerns teckenlistor (RAM under KERNAL, byggs vid start)
+//   $ee00-$fc23  Musiken (RAM under KERNAL, kopieras dit vid start)
 //
 // BASIC- och KERNAL-ROM slås av ($01 = $35), så hela zero page är vår.
 // ===================================================================

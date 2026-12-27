@@ -11,11 +11,6 @@
 
 BasicUpstart2(start)
 
-// Musiken (GoatTracker-export) måste ligga på sin egen adress, $1000.
-// Koden börjar direkt efter den.
-#import "music_data.asm"
-* = MUSIC_END "Kod"
-
 // -------------------------------------------------------------------
 // Programstart
 // -------------------------------------------------------------------
@@ -26,6 +21,7 @@ start:
     txs
     lda #$35                // RAM överallt utom I/O
     sta $01
+    jsr copyMusic           // först: musiken kan ligga där grafiken ska in
 
     lda #$7f                // stäng av CIA-avbrott
     sta $dc0d
@@ -634,3 +630,27 @@ beginCave:
 
 // Grafikdata (genererad av tools/make_gfx.py)
 #import "gfx_data.asm"
+
+// -------------------------------------------------------------------
+// copyMusic: musiken till MUSIC_LOAD (RAM under KERNAL, som är avslagen)
+// -------------------------------------------------------------------
+copyMusic:
+    lda #<musicData
+    sta memSrc
+    lda #>musicData
+    sta memSrc+1
+    lda #<MUSIC_LOAD
+    sta memDst
+    lda #>MUSIC_LOAD
+    sta memDst+1
+    lda #<MUSIC_SIZE
+    sta memLen
+    lda #>MUSIC_SIZE
+    sta memLen+1
+    jmp memCopy
+
+// Musiken (GoatTracker-export, flyttad till MUSIC_LOAD under KERNAL av
+// tools/sid2asm.py --reloc). Den ligger sist i programmet och kopieras dit
+// först av allt vid start, så den får sträcka sig in i grafikens område
+// ($8000-): allt före musicData måste ligga under $8000.
+#import "music_data.asm"
