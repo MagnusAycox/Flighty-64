@@ -115,6 +115,13 @@ du springer in i skeppet för att kliva ombord (+100 poäng).
 
 * Grottan slingrar sig upp och ner. Nuddar du taket eller golvet exploderar
   skeppet.
+* **Turbo:** ju längre fram skeppet flyger, desto fortare går det. I den
+  bakre delen av skärmen går grottan 2 pixlar per bildruta, från mitten 3 och
+  längst fram 4 (dubbelt så fort). Turbon tömmer mätaren uppe till höger
+  (TURBO). Vanlig fart fyller på den igen. Är den tom (röd) går det i vanlig
+  fart tills den fyllts på en fjärdedel. Medan en propeller syns finns ingen
+  turbo. Snabbare flygning betyder fler poäng per sekund för sträckan, men
+  mindre tid att reagera.
 
 | Våg | Monster                                                      |
 |-----|--------------------------------------------------------------|

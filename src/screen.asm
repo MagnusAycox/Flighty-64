@@ -200,6 +200,14 @@ msgClear:
     .byte 0
     .byte $ff
 
+// Flygfasen: TURBO och en mätare (4 tecken) i stället för HI
+.const HUD_TURBO = 35
+hudTextFly:
+    .byte 0, 30, COL_LIGHT_BLUE
+    .text "TURBO"
+    .byte 0
+    .byte $ff
+
 // Nivå 3: GRENADE i stället för HI
 .const HUD_GREN = 38
 hudTextTd:
@@ -299,6 +307,14 @@ drawHud:
     lda #<hudTextTd
     ldx #>hudTextTd
     jsr printList
+    jmp hudUpdate
+!:  lda phase
+    cmp #PH_FLY
+    bne !+
+    jsr clearHiField
+    lda #<hudTextFly
+    ldx #>hudTextFly
+    jsr printList
 !:  // fall igenom
 hudUpdate:
     jsr checkExtraLife
@@ -353,6 +369,11 @@ hudUpdate:
     sta SCREEN_B+HUD_GREN
     rts
 !hi:
+    lda phase               // flygfasen: turbomätaren i stället för HI
+    cmp #PH_FLY
+    bne !+
+    jmp drawTurbo
+!:
 
     // HI = max(poäng, bästa i listan)
     lda score
@@ -713,3 +734,67 @@ msgLife:
     .text "EXTRA LIFE!"
     .byte 0
     .byte $ff
+
+// -------------------------------------------------------------------
+// Turbomätaren: 4 tecken, 32 steg (mätaren / 8). Gul, röd när den är
+// tömd och fylls på.
+// -------------------------------------------------------------------
+drawTurbo:
+    lda turboMeter
+    lsr
+    lsr
+    lsr                     // 0-31 pixlar
+    sta tmp0
+    ldy #COL_YELLOW
+    lda turboLock
+    beq !+
+    ldy #COL_RED
+!:  sty tmp1
+    ldx #0
+!loop:
+    lda tmp0                // pixlar kvar till det här tecknet
+    cmp #8
+    bcc !+
+    lda #8
+!:  tay
+    clc
+    adc #TURBO_CH0
+    sta SCREEN_A+HUD_TURBO,x
+    sta SCREEN_B+HUD_TURBO,x
+    lda tmp1
+    sta COLORRAM+HUD_TURBO,x
+    lda tmp0
+    sec
+    sbc #8
+    bcs !+
+    lda #0
+!:  sta tmp0
+    inx
+    cpx #4
+    bne !loop-
+    rts
+
+// Mätarens tecken: ram upptill och nedtill, 0-8 pixlar fyllda från vänster
+buildTurboChars:
+    ldx #0                  // tecken 0-8
+!char:
+    txa
+    asl
+    asl
+    asl
+    tay
+    lda #$ff
+    sta CHARSET+TURBO_CH0*8,y
+    sta CHARSET+TURBO_CH0*8+7,y
+    lda turboMask,x
+    sta CHARSET+TURBO_CH0*8+1,y
+    sta CHARSET+TURBO_CH0*8+2,y
+    sta CHARSET+TURBO_CH0*8+3,y
+    sta CHARSET+TURBO_CH0*8+4,y
+    sta CHARSET+TURBO_CH0*8+5,y
+    sta CHARSET+TURBO_CH0*8+6,y
+    inx
+    cpx #9
+    bne !char-
+    rts
+turboMask: .byte $00, $80, $c0, $e0, $f0, $f8, $fc, $fe, $ff

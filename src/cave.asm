@@ -469,6 +469,8 @@ caveWaveEnd:
     ldx #>msgShip
     jmp showMsg
 !dock:
+    lda #2                  // ingen turbo vid landningen
+    sta scrollSpeed
     lda #PH_DOCK            // flygfasen klar: landa
     sta phase
     lda #48                 // marken hinner plana ut innan landningen
@@ -506,4 +508,62 @@ addScore:
     adc #0
     sta score
     cld
+    rts
+
+// -------------------------------------------------------------------
+// turboUpdate: i flygfasen styr skeppets x farten. Längst fram går
+// grottan dubbelt så fort (4 px/bildruta), i mitten 3, annars 2.
+// Turbo tömmer mätaren (1 per bildruta vid 4, varannan vid 3), vanlig
+// fart fyller på den (varannan bildruta). Är den tom blir det vanlig fart
+// tills den är uppe i TURBO_UNLOCK igen. Ingen turbo medan en propeller
+// syns: den ritas om i grovscrollens lätta bildruta, som bara finns vid
+// 2 px/bildruta.
+// -------------------------------------------------------------------
+turboUpdate:
+    lda phase
+    cmp #PH_FLY
+    bne !rts+
+    ldx #2
+    lda pState
+    ora propOn
+    ora turboLock
+    bne !set+
+    lda px
+    cmp #TURBO_X1
+    bcc !set+
+    inx
+    cmp #TURBO_X2
+    bcc !set+
+    inx
+!set:
+    stx scrollSpeed
+    cpx #2
+    beq !fill+
+    cpx #4                  // turbo: töm
+    beq !drain+
+    lda frameCount
+    and #1
+    bne !rts+
+!drain:
+    dec turboMeter
+    bne !rts+
+    lda #1                  // tom
+    sta turboLock
+!rts:
+    rts
+!fill:
+    lda frameCount
+    and #1
+    bne !rts-
+    lda turboMeter
+    cmp #$ff
+    beq !rts-
+    inc turboMeter
+    lda turboLock
+    beq !rts-
+    lda turboMeter
+    cmp #TURBO_UNLOCK
+    bcc !rts-
+    lda #0
+    sta turboLock
     rts

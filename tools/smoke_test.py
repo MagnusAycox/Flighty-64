@@ -830,6 +830,61 @@ def test_gate_crate(shots=None):
     print("nivå 3: lådan vid porten går att nå (efter %d bildrutor)" % f)
 
 
+def test_turbo(shots=None):
+    """Flygfasen: längst fram går grottan 4 px/bildruta, i mitten 3, annars
+    2. Turbon tömmer mätaren; tom mätare = vanlig fart tills den fyllts på."""
+    c = emu.load(PRG, SYM)
+    wait_menu(c)
+    c.joy = 16
+    c.run_frame()
+    c.joy = 0
+    for _ in range(3):
+        c.run_frame()
+    for _ in range(4):
+        press(c, KEY_F1)
+    c.ram[addr(c, 'phase')] = 2
+    c.ram[addr(c, 'scrollSpeed')] = 2
+    c.ram[addr(c, 'py')] = 120
+    for i in range(8):
+        c.ram[addr(c, 'M_TYPE') + i] = 0
+
+    def fly(px, frames):
+        speeds, idle0 = [], len(c.frame_idle)
+        for _ in range(frames):
+            c.ram[addr(c, 'px')] = px
+            c.ram[addr(c, 'py')] = 120
+            c.ram[addr(c, 'invuln')] = 100           # inga krockar med grottan
+            c.ram[addr(c, 'lives')] = 3
+            c.ram[addr(c, 'propOn')] = 0
+            c.ram[addr(c, 'spawnTimer')] = 200
+            c.run_frame()
+            speeds.append(peek(c, 'scrollSpeed'))
+        return speeds, min(c.frame_idle[idle0 + 1:])
+
+    sp, _ = fly(60, 20)
+    assert set(sp[2:]) == {2}, "vanlig fart längst bak: %s" % set(sp)
+    sp, _ = fly(120, 20)
+    assert set(sp[2:]) == {3}, "3 px/bildruta i mitten: %s" % set(sp)
+    m0 = peek(c, 'turboMeter')
+    sp, low = fly(180, 40)
+    assert set(sp[2:]) == {4}, "4 px/bildruta längst fram: %s" % set(sp)
+    assert peek(c, 'turboMeter') < m0 - 30, "turbon tömmer inte mätaren"
+    if shots:
+        c.render(os.path.join(shots, 'turbo.png'))
+    assert low > 0, "en bildruta i turbo hann inte bli klar"
+    sp, _ = fly(180, 300)                            # tills mätaren är tom
+    assert peek(c, 'turboLock') == 1 and sp[-1] == 2, "tom mätare ska ge vanlig fart"
+    sp, _ = fly(60, 200)                             # fyll på
+    assert peek(c, 'turboLock') == 0, "mätaren låses inte upp när den fyllts på"
+    sp, _ = fly(180, 5)
+    assert sp[-1] == 4, "turbo igen efter påfyllning"
+    c.ram[addr(c, 'propOn')] = 1                     # propeller: ingen turbo
+    c.run_frame()
+    assert peek(c, 'scrollSpeed') == 2, "ingen turbo medan en propeller syns"
+    print("turbo: 2/3/4 px per bildruta efter skeppets x, mätaren töms och fylls på "
+          "(minst %d lediga cykler i turbo)" % low)
+
+
 def test_mega(shots=None):
     """F5 i flygfasen: skott rakt fram blir mega-missiler (en sprite, 8
     bilder) som går igenom monster. Snett upp/ned är vanliga skott."""
@@ -900,11 +955,16 @@ def main():
                         os.path.join(ROOT, 'src', 'main.asm'), '-o', PRG, '--sym', SYM])
     if r.returncode:
         sys.exit("Bygget misslyckades")
+    with open(PRG, 'rb') as f:
+        end = 0x0801 + len(f.read()) - 2
+    assert end <= 0x8000, "programmet ($%04x) går in i grafiken på $8000" % end
+    print("programmet slutar på $%04x (%d byte kvar under $8000)" % (end - 1, 0x8000 - end))
     test_extra_life()
     test_keys()
     test_ship_waits()
     test_floater_shoots(shots)
     test_mega(shots)
+    test_turbo(shots)
     test_gate_crate(shots)
     if '--level3' in sys.argv:
         test_level3(shots)

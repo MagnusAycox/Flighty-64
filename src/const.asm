@@ -372,6 +372,15 @@
 .const megaOn      = $ef          // F5: mega-missiler i flygfasen
 .const mxUsed      = $f0          // multiplexern: antal hårdvarusprites i bruk
 .const muxOn       = $f1          // 1 = multiplexern används (grottan och nivå 3)
+.const turboMeter  = $f2          // turbomätaren i flygfasen (0-255)
+.const turboLock   = $f3          // 1 = mätaren tömd: ingen turbo förrän den fyllts på
+
+// Turbo i flygfasen: farten beror på var skeppet är (x). Turbo tömmer
+// mätaren, vanlig fart fyller på den.
+.const TURBO_X1     = 100         // x från vilken grottan går 3 px/bildruta
+.const TURBO_X2     = 150         // x från vilken den går 4 px/bildruta
+.const TURBO_UNLOCK = 64          // tom mätare: turbo igen först här
+.const TURBO_CH0    = 73          // mätarens tecken (73-81: 0-8 pixlar fyllda)
 
 // Mega-missilens träffyta relativt skottets x/y (skottets y är den stora
 // missilens mitt; de små cirklar 7 pixlar upp och ned)

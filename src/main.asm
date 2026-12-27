@@ -55,6 +55,7 @@ start:
     jsr propInit            // propellerns teckenlistor (lånar logons tecken)
     jsr buildLogoChars
     jsr copyGfx
+    jsr buildTurboChars
     jsr initSid
     jsr initVic
     lda #MUSIC_SONG_MENU    // musiken (spelas från raster-avbrottet)
@@ -131,6 +132,7 @@ gameLoop:
     cmp #ST_GAMEOVER
     beq gameOverTick
 
+    jsr turboUpdate         // flygfasen: farten efter skeppets x
     jsr worldStep           // scrolla världen
     jsr playerUpdate
     jsr bulletsUpdate
@@ -545,6 +547,10 @@ beginCave:
     sta phase
     lda #2
     sta scrollSpeed
+    lda #$ff                // full turbomätare
+    sta turboMeter
+    lda #0
+    sta turboLock
     lda #7
     sta fine
     lda #120
